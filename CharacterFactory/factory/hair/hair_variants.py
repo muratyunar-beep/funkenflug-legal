@@ -6,8 +6,8 @@ Straehnen weich mit der Grundkappe verschmelzen.  Wird per exec im Namensraum vo
 """
 hrng = random.Random(7)
 HC = Vector((0, 0.10, HZ + 0.30))
-HAX = (0.62, 0.54, 0.66)
-TOP_Z = 4.30
+HAX = (0.68, 0.60, 0.72)
+TOP_Z = 4.45
 
 
 def frame(th, ph, psi):
@@ -179,6 +179,20 @@ for _ in range(0):                                   # schmale Fuellstraehnen zw
     LOCKS.append((th_, ph_, _fr.uniform(-55, 55), _fr.uniform(0.6, 0.95), 0.06, _fr.uniform(0.18, 0.34), _fr.uniform(-0.4, 0.4), _fr.uniform(0.040, 0.058), _fr.random() < 0.4))
 
 
+# ---- Referenz-Frisur: dichte Masse kurzer, kraeftiger, spitzer Buescheln (Crown nach oben/aussen, Pony seitlich, Seiten/Nacken nach unten)
+SPIKY = True
+LOCKS = []
+_sr = random.Random(2024)
+def _add(n, th, ph, L, lift, flick, W, psi=(-40, 40), pointed=True, curl=0.25):
+    for _ in range(n):
+        LOCKS.append((_sr.uniform(*th), _sr.uniform(*ph), _sr.uniform(*psi), _sr.uniform(*L), lift * _sr.uniform(0.8, 1.2), flick * _sr.uniform(0.8, 1.2), _sr.uniform(-curl, curl), _sr.uniform(*W), pointed))
+_add(22, (0.08, 0.75), (-180, 180), (0.40, 0.65), 0.22, 0.45, (0.095, 0.150))                 # Krone: Spikes nach oben/aussen
+_add(20, (0.75, 1.10), (-20, 200), (0.38, 0.55), 0.16, 0.35, (0.085, 0.125), psi=(-30, 30))   # mittlerer Ring hinten/seitlich
+_add(10, (0.75, 1.10), (-200, -160), (0.38, 0.55), 0.16, 0.35, (0.085, 0.125), psi=(-30, 30))
+_add(9, (0.82, 1.00), (-150, -30), (0.55, 0.75), 0.10, 0.12, (0.085, 0.125), psi=(-75, 75), pointed=True)   # Pony: seitlich ueber die Stirn
+_add(14, (1.10, 1.38), (-30, 210), (0.34, 0.48), 0.10, 0.30, (0.085, 0.120), psi=(-20, 20))   # Nacken / Seiten
+
+
 def build():
     sblock("Haar_Basis_Oben", (HAX[0] * 2 * 0.99, HAX[1] * 2 * 0.99, HAX[2] * 2 * 0.99), HC, M["hair"], "head", e=0.8,
            deform=lambda co: hairline(cap_base(co)), res=(64, 40))
@@ -188,17 +202,17 @@ def build():
         jr = random.Random(5)
     for i, (th, ph, psi, L, lift, flick, curl, W, pointed) in enumerate(LOCKS):
         L, W, psi = L * jr.uniform(0.9, 1.12), W * jr.uniform(0.85, 1.2), psi + jr.uniform(-12, 12)
-        crown = th < 0.9
-        lift = lift * 2.2 + (0.05 if crown else 0.03)
-        flick = flick * 0.42
+        crown = th < 0.9 and not SPIKY
+        lift = lift if SPIKY else lift * 2.2 + (0.05 if crown else 0.03)
+        flick = flick * (1.0 if SPIKY else 0.42)
         front = -170 < ph < -10 or ph > 350
         if crown:                                   # Krone: kuerzer, steiler, Spitzen heben ab -> Volumen statt Haengen
             L, lift, flick, W = L * 0.85, lift * 1.3, flick * 0.75, W * 1.7
-        elif not front:
+        elif not front and not SPIKY:
             W = W * 1.25                             # Seiten/Hinterkopf: nicht ueber die Ohren/den Nacken haengen
             L = L * 0.72
-        pts = spine(th, math.radians(ph), math.radians(psi), L * 0.9, lift, flick, curl * 0.45)
-        loft_lock(f"Straehne_{i}", pts, W * 1.05, W * 0.80 * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
+        pts = spine(th, math.radians(ph), math.radians(psi), L * (1.0 if SPIKY else 0.9), lift, flick, curl * 0.45)
+        loft_lock(f"Straehne_{i}", pts, W * 1.0, W * 0.85 * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
     fl = random.Random(21)                                           # einzelne abstehende Haare (Flyaways)
     for i in range(0):
         th_, ph_ = fl.uniform(0.15, 0.95), fl.uniform(-70, 250)

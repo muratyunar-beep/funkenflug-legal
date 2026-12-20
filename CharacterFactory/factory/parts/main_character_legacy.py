@@ -40,8 +40,8 @@ def gauss(dx, dz, r):
 def head_def(co):
     x, y, z = co.x, co.y, co.z
     low = 1.0 - ss(-0.5, 0.05, z)                      # 1 am Kinn
-    sx = 1.0 - 0.14 * low                               # Kiefer verjuengt sich
-    sy = 1.0 - 0.06 * low
+    sx = 1.0 - 0.05 * low                               # Kiefer verjuengt sich
+    sy = 1.0 - 0.03 * low
     x, y = x * sx, y * sy
     front = ss(-0.05, -0.30, y)                         # nur Gesichtsseite
     ez, mz_ = 0.0185, -0.157
@@ -58,8 +58,8 @@ def head_def(co):
 
 
 MZ_C = HZ + (-0.115 + 0.03) * F           # Oberkante der Mundoeffnung
-KOPF = sblock("Kopf", (HW, HD, HH), (0, 0, HZ), M["skin"], "head", e=0.56, deform=head_def, res=(96, 60))
-CUTTER = half_ell("Mund_Schnitt", (0.255, 0.16, 0.172), (0, FY - 0.01, MZ_C), M["skin"], "head", keep="lower", fill=True)
+KOPF = sblock("Kopf", (HW, HD, HH), (0, 0, HZ), M["skin"], "head", e=0.42, deform=head_def, res=(96, 60))
+CUTTER = half_ell("Mund_Schnitt", (0.30, 0.16, 0.195), (0, FY - 0.01, MZ_C), M["skin"], "head", keep="lower", fill=True)
 ctx.CUR.remove(CUTTER)
 bm_ = KOPF.modifiers.new("MundSchnitt", "BOOLEAN")
 bm_.operation = "DIFFERENCE"
@@ -71,8 +71,8 @@ sblock("Nase_Ruecken", (0.12, 0.25, 0.28), (0, FY - 0.03, HZ - 0.02), M["skin"],
 sblock("Nase_Spitze", (0.21, 0.25, 0.18), (0, FY - 0.125, HZ - 0.085), M["skin"], "head", e=0.95, res=(24, 16))
 for s_ in (-1, 1):
     sblock(f"Nase_Fluegel_{s_}", (0.10, 0.13, 0.10), (s_ * 0.088, FY - 0.055, HZ - 0.090), M["skin"], "head", e=0.95, res=(16, 12))
-curve("Lippe_oben", [(-0.245, FY - 0.012, MZ_C + 0.008), (0, FY - 0.020, MZ_C + 0.012), (0.245, FY - 0.012, MZ_C + 0.008)], 0.034, M["skin"], "head")
-curve("Lippe_unten", [(-0.250, FY - 0.010, MZ_C - 0.004), (-0.12, FY - 0.016, MZ_C - 0.150), (0.12, FY - 0.016, MZ_C - 0.150), (0.250, FY - 0.010, MZ_C - 0.004)], 0.037, M["skin"], "head")
+curve("Lippe_oben", [(-0.290, FY - 0.012, MZ_C + 0.008), (0, FY - 0.020, MZ_C + 0.012), (0.290, FY - 0.012, MZ_C + 0.008)], 0.034, M["skin"], "head")
+curve("Lippe_unten", [(-0.295, FY - 0.010, MZ_C - 0.004), (-0.14, FY - 0.016, MZ_C - 0.170), (0.14, FY - 0.016, MZ_C - 0.170), (0.295, FY - 0.010, MZ_C - 0.004)], 0.037, M["skin"], "head")
 sblock("Hals", (0.42, 0.40, 0.40), (0, 0.01, 2.66), M["skin"], "neck", e=0.7, res=(32, 20))
 SHELL_HEAD = blend_merge("CHR_Main_Head_Haut", 0.013, smooth=(0.5, 6))
 bpy.data.objects.remove(CUTTER)
@@ -87,7 +87,7 @@ while n_fr < 40:
             continue
     else:
         x, z = rng.uniform(-0.03, 0.03), rng.uniform(-0.05, -0.01)
-    ell(f"Sommersprosse_{n_fr}", A(0.0024, 0.0014, 0.0023), P(x, -0.2503, z), M["freckle"], "head", seg=8, rings=6)
+    ell(f"Sommersprosse_{n_fr}", A(0.0024, 0.0014, 0.0023), P(x, -0.2623, z), M["freckle"], "head", seg=8, rings=6)
     n_fr += 1
 HEAD = merge("CHR_Main_Head", origin="CHR_Main_Head_Haut")
 
@@ -103,10 +103,10 @@ bpy.context.scene.collection.objects.link(btaper)
 for s, sd in ((-1, "L"), (1, "R")):
     ex, ey, ez = P(s * 0.133, -0.232, 0.01)
     k = EK
-    ell(f"Augapfel_{sd}", A(0.082 * k, 0.045, 0.088 * k), (ex - s * 0.012, ey - 0.015, ez), M["sclera"], f"eye.{sd}")
-    ell(f"Iris_{sd}", A(0.062 * k, 0.014, 0.070 * k), (ex + s * 0.003, P(0, -0.272, 0)[1] - 0.015, ez - 0.006), M["iris"], f"eye.{sd}")
-    ell(f"Iris_Ring_{sd}", A(0.067 * k, 0.012, 0.075 * k), (ex + s * 0.003, P(0, -0.272, 0)[1] - 0.015 + 0.003, ez - 0.006), M["lash"], f"eye.{sd}")
-    ell(f"Pupille_{sd}", A(0.028 * k, 0.010, 0.032 * k), (ex + s * 0.003, P(0, -0.2815, 0)[1] - 0.015, ez - 0.006), M["pupil"], f"eye.{sd}")
+    ell(f"Augapfel_{sd}", A(0.074 * k, 0.045, 0.088 * k), (ex - s * 0.012, ey - 0.015, ez), M["sclera"], f"eye.{sd}")
+    ell(f"Iris_{sd}", A(0.050 * k, 0.014, 0.057 * k), (ex + s * 0.003, P(0, -0.272, 0)[1] - 0.015, ez - 0.006), M["iris"], f"eye.{sd}")
+    ell(f"Iris_Ring_{sd}", A(0.054 * k, 0.012, 0.061 * k), (ex + s * 0.003, P(0, -0.272, 0)[1] - 0.015 + 0.003, ez - 0.006), M["lash"], f"eye.{sd}")
+    ell(f"Pupille_{sd}", A(0.023 * k, 0.010, 0.026 * k), (ex + s * 0.003, P(0, -0.2815, 0)[1] - 0.015, ez - 0.006), M["pupil"], f"eye.{sd}")
     ell(f"Glanz1_{sd}", A(0.0085, 0.004, 0.0095), (ex + s * 0.030, P(0, -0.288, 0)[1] - 0.015, ez + 0.045), M["spec"], f"eye.{sd}")
     ell(f"Glanz2_{sd}", A(0.0045, 0.0025, 0.005), (ex - s * 0.02, P(0, -0.286, 0)[1] - 0.015, ez - 0.038), M["spec"], f"eye.{sd}")
     merge(f"CHR_Main_Eye_{sd}", origin=f"Augapfel_{sd}")
@@ -124,14 +124,14 @@ for s, sd in ((-1, "L"), (1, "R")):
     pts = [(bx - 0.15, by - 0.02, bz - 0.02), (bx - 0.06, by - 0.03, bz + 0.022), (bx + 0.06, by - 0.03, bz + 0.026), (bx + 0.15, by - 0.02, bz - 0.012)]
     if s < 0:
         pts = [(bx - 0.15, by - 0.02, bz - 0.012), (bx - 0.06, by - 0.03, bz + 0.030), (bx + 0.06, by - 0.03, bz + 0.018), (bx + 0.15, by - 0.02, bz - 0.026)]
-    cu = curve(f"Braue_{sd}", pts, 0.037, M["brow"], f"brow.{sd}")
+    cu = curve(f"Braue_{sd}", pts, 0.050, M["brow"], f"brow.{sd}")
     cu.data.taper_object = btaper
     merge(f"CHR_Main_Brow_{sd}")
 bpy.data.objects.remove(btaper)
 
 # Mund: Innenraum sitzt in der real eingeschnittenen Oeffnung
-half_ell("Mundhoehle", (0.235, 0.15, 0.156), (0, FY + 0.17, MZ_C - 0.004), M["mouth"], "jaw", keep="lower", fill=True)
-sblock("Zaehne_oben", (0.36, 0.03, 0.048), (0, FY + 0.018, MZ_C - 0.026), M["teeth"], "head", e=0.45, res=(24, 12))
+half_ell("Mundhoehle", (0.28, 0.15, 0.178), (0, FY + 0.17, MZ_C - 0.004), M["mouth"], "jaw", keep="lower", fill=True)
+sblock("Zaehne_oben", (0.43, 0.03, 0.062), (0, FY + 0.018, MZ_C - 0.033), M["teeth"], "head", e=0.45, res=(24, 12))
 sblock("Zunge", (0.17, 0.09, 0.06), (0, FY + 0.10, MZ_C - 0.14), M["tongue"], "jaw", e=0.8, res=(20, 12))
 merge("CHR_Main_Mouth", origin="Mundhoehle")
 
@@ -329,4 +329,4 @@ build_backpack(M)
 
 # ============================================================ Gesichts-Feindetails (neu)
 from factory.face.details import build_face_details
-build_face_details(M, dict(P=P, A=A, EK=EK, HZ=HZ, FY=FY, HW=HW, MZ_C=MZ_C))
+build_face_details(M, dict(P=P, A=A, EK=EK, HZ=HZ, FY=FY, HW=HW, MZ_C=MZ_C), only_freckles=True)

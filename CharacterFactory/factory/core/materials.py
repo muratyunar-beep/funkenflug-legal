@@ -141,7 +141,7 @@ def create_materials():
     M = {}
     M["skin"] = mat("MAT_Skin", (0.93, 0.58, 0.40), 0.6, bump=("noise", 520, 0.16, 0.003), rvar=(0.58, 0.80, 7.0), Subsurface_Weight=0.35, Subsurface_Scale=0.14, Specular_IOR_Level=0.18)
     M["skin"].node_tree.nodes["Principled BSDF"].inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
-    M["freckle"] = mat("MAT_Freckles", (0.80, 0.46, 0.30), 0.7)
+    M["freckle"] = mat("MAT_Freckles", (0.86, 0.40, 0.24), 0.7)
     M["hoodie"] = mat("MAT_Hoodie_Red", (0.50, 0.010, 0.026), 0.9, bump=("noise", 330, 0.22, 0.006), rvar=(0.82, 0.97, 5.0), Sheen_Weight=0.08, Specular_IOR_Level=0.2)
     M["rib"] = mat("MAT_Hoodie_Rib", (0.50, 0.015, 0.035), 0.88, bump=("weave", 220, 0.25, 0.004))
     M["cord"] = mat("MAT_Hoodie_Cords", (0.95, 0.95, 0.93), 0.8, bump=("noise", 120, 0.3, 0.01))
@@ -190,8 +190,8 @@ def create_materials():
     no.inputs["Detail"].default_value = 3
     nt.links.new(tc.outputs["Object"], no.inputs["Vector"])
     cr = nt.nodes.new("ShaderNodeValToRGB")
-    cr.color_ramp.elements[0].color = (*lin((0.060, 0.020, 0.010)), 1)
-    cr.color_ramp.elements[1].color = (*lin((0.26, 0.090, 0.036)), 1)
+    cr.color_ramp.elements[0].color = (*lin((0.10, 0.035, 0.014)), 1)
+    cr.color_ramp.elements[1].color = (*lin((0.40, 0.150, 0.050)), 1)
     nt.links.new(no.outputs["Fac"], cr.inputs["Fac"])
     _an = nt.nodes.new("ShaderNodeAmbientOcclusion")                       # Haare: Tiefe zwischen den Straehnen
     _an.inputs["Distance"].default_value = 0.14

@@ -9,14 +9,14 @@ from factory.core.context import ctx
 from factory.core.helpers import curve, ell, merge, ring_pts, seam, sblock
 
 
-def build_face_details(M, L):
+def build_face_details(M, L, only_freckles=False):
     """L: Layout-Werte als dict (P, A, EK, HZ, FY, HW, MZ_C)."""
     P, A, EK, HZ, FY, HW, MZ_C = L["P"], L["A"], L["EK"], L["HZ"], L["FY"], L["HW"], L["MZ_C"]
     rng = random.Random(404)
     k = EK
     head = bpy.data.objects["CHR_Main_Head"]
 
-    for s, sd in ((-1, "L"), (1, "R")):
+    for s, sd in (() if only_freckles else ((-1, "L"), (1, "R"))):
         ex, ey, ez = P(s * 0.133, -0.232, 0.01)
         # --- Wimpern: gebogene feine Haare entlang der oberen Lidlinie, aussen laenger
         for i in range(12):
@@ -86,10 +86,11 @@ def build_face_details(M, L):
         merge(f"CHR_Main_EarRelief_{sd}")
 
     # --- Zahnfugen (feine dunkle Linien zwischen den oberen Zaehnen)
-    for i, x in enumerate((-0.15, -0.095, -0.032, 0.032, 0.095, 0.15)):
+    for i, x in enumerate(() if only_freckles else (-0.15, -0.095, -0.032, 0.032, 0.095, 0.15)):
         y = FY + 0.003 + 0.020 * (x / 0.18) ** 2 - 0.0035
         curve(f"Zahnfuge_{i}", [(x, y, MZ_C - 0.026 + 0.021), (x, y - 0.0005, MZ_C - 0.026), (x, y, MZ_C - 0.026 - 0.020)], 0.0017, M["mouth"], "head")
-    merge("CHR_Main_TeethLines")
+    if not only_freckles:
+        merge("CHR_Main_TeethLines")
 
     # --- zusaetzliche Sommersprossen (Wangen, Nasenruecken, unter den Augen)
     fr = random.Random(909)
@@ -99,7 +100,7 @@ def build_face_details(M, L):
         x, z = sx * fr.uniform(0.04, 0.235), fr.uniform(-0.125, -0.025)
         if abs(x) < 0.07 and z < -0.06:
             continue
-        size = fr.uniform(0.0014, 0.0030)
-        ell(f"Sommersprosse2_{n}", A(size, size * 0.6, size * 0.95), P(x, -0.2503, z), M["freckle"], "head", seg=8, rings=6)
+        size = fr.uniform(0.0024, 0.0042)
+        ell(f"Sommersprosse2_{n}", A(size, size * 0.6, size * 0.95), P(x, -0.2623, z), M["freckle"], "head", seg=8, rings=6)
         n += 1
     merge("CHR_Main_Freckles2")
