@@ -160,16 +160,16 @@ def sleeve_def(co, s=1):
     return Vector((co.x * k + s * 0.09 * t, co.y * k - 0.20 * ss(0.4, 1.0, t), z))
 
 
-sblock("Torso", (1.0, 0.62, 1.15), (0, 0, TZ), M["hoodie"], "chest", e=0.5, deform=torso_def, res=(56, 32))
+sblock("Torso", (1.0, 0.62, 1.15), (0, 0, TZ), M["hoodie"], "chest", e=0.32, deform=torso_def, res=(56, 32))
 for s in (-1, 1):
-    sblock(f"Aermel_{s}", (0.37, 0.43, 1.08), (s * 0.655, 0.0, 2.03), M["hoodie"], f"sleeve.{'L' if s < 0 else 'R'}", e=0.62,
+    sblock(f"Aermel_{s}", (0.37, 0.43, 1.08), (s * 0.655, 0.0, 2.03), M["hoodie"], f"sleeve.{'L' if s < 0 else 'R'}", e=0.42,
            deform=lambda c, s=s: sleeve_def(c, s), res=(40, 28))
-    sblock(f"Tasche_{s}", (0.38, 0.11, 0.44), (s * 0.27, -0.30, 1.80), M["hoodie"], "chest", e=0.55, rot=(0, s * 0.30, 0), res=(24, 16))
+    sblock(f"Tasche_{s}", (0.38, 0.11, 0.44), (s * 0.27, -0.30, 1.80), M["hoodie"], "chest", e=0.4, rot=(0, s * 0.30, 0), res=(24, 16))
 # Kapuze (abgelegt): Rueckenwulst + Seitenwuelste + Kragenfluegel, die zum Reissverschluss fuehren
-sblock("Kapuze_Sack", (1.00, 0.62, 0.72), (0, 0.25, 2.50), M["hoodie"], "chest", e=0.65, res=(32, 20))
+sblock("Kapuze_Sack", (0.92, 0.55, 0.50), (0, 0.27, 2.52), M["hoodie"], "chest", e=0.5, res=(32, 20))
 for s in (-1, 1):
-    sblock(f"Kapuze_Seite_{s}", (0.34, 0.64, 0.46), (s * 0.40, 0.00, 2.52), M["hoodie"], "chest", e=0.7, res=(24, 16))
-    sblock(f"Kragen_Fluegel_{s}", (0.34, 0.20, 0.46), (s * 0.25, -0.265, 2.46), M["hoodie"], "chest", e=0.6, rot=(0.15, s * 0.30, s * 0.08), res=(24, 16))
+    sblock(f"Kapuze_Seite_{s}", (0.26, 0.55, 0.34), (s * 0.40, 0.02, 2.54), M["hoodie"], "chest", e=0.5, res=(24, 16))
+    sblock(f"Kragen_Fluegel_{s}", (0.26, 0.14, 0.34), (s * 0.24, -0.27, 2.50), M["hoodie"], "chest", e=0.5, rot=(0.15, s * 0.30, s * 0.08), res=(24, 16))
 
 
 def hoodie_post(co, n):
@@ -209,7 +209,7 @@ def hoodie_post(co, n):
         d += 0.016 * math.sin((z * 24 + 2.5 * wob) + ax * 6) * (1 - ss(0.3, 0.5, ax) * 0.5)
     if ax < 0.55 and y < 0 and 1.78 < z < 2.3:                          # Zugfalten von den Taschen zum Reissverschluss
         d += 0.013 * math.sin((z * 1.2 - ax * 2.0) * 20 + 3 * wob) * ss(1.78, 1.9, z) * (1 - ss(2.2, 2.3, z))
-    return d * 3.0
+    return d * 1.3
 
 
 SHELL_H = blend_merge("CHR_Main_Hoodie_Stoff", 0.02, post=hoodie_post, smooth=(0.55, 7))
@@ -239,7 +239,7 @@ sblock("Zipper_Endstopp", (0.075, 0.03, 0.045), (0, -0.333, 1.505), M["metal"], 
 # Oesen + Kordeln mit natuerlichem Schwung + Metallenden
 for s in (-1, 1):
     sblock(f"Oese_{s}", (0.06, 0.03, 0.06), (s * 0.14, -0.328, 2.40), M["metal"], "chest", e=0.9, res=(16, 10))
-    curve(f"Kordel_{s}", [(s * 0.14, -0.335, 2.40), (s * 0.18, -0.372, 2.20), (s * 0.115, -0.383, 2.03), (s * 0.165, -0.375, 1.89), (s * 0.14, -0.368, 1.80)],
+    curve(f"Kordel_{s}", [(s * 0.14, -0.335, 2.40), (s * 0.15, -0.372, 2.20), (s * 0.14, -0.383, 2.03), (s * 0.15, -0.375, 1.89), (s * 0.14, -0.368, 1.80)],
           0.024, M["cord"], "chest")
     sblock(f"Kordelende_{s}", (0.065, 0.065, 0.10), (s * 0.14, -0.368, 1.77), M["metal"], "chest", e=0.6, res=(14, 10))
 # Naehte: auf die Stoffhuelle projiziert (Schulter, Armloch, Aermel, Taschen, Passe, Saum)
@@ -266,18 +266,11 @@ HOOD = merge("CHR_Main_Hoodie", origin="CHR_Main_Hoodie_Stoff")
 # ============================================================ Haende (organisch, Finger + Daumen verschmolzen)
 for s, sd in ((-1, "L"), (1, "R")):
     hx = s * 0.75
-    sblock(f"Handflaeche_{sd}", (0.38, 0.34, 0.30), (hx, -0.18, 1.38), M["skin"], f"hand.{sd}", e=0.6, res=(32, 20))
+    sblock(f"Faust_Block_{sd}", (0.40, 0.38, 0.36), (hx, -0.17, 1.40), M["skin"], f"hand.{sd}", e=0.38, res=(32, 20))
     for k in range(4):
-        fx = hx + (k - 1.5) * 0.100
-        sblock(f"Finger_{sd}_{k}_a", (0.072, 0.17, 0.115), (fx, -0.37, 1.43), M["skin"], f"finger_{k}.{sd}", e=0.8, res=(20, 14))
-        pk = k if s < 0 else 3 - k                               # 0 = kleiner Finger ... 3 = Zeigefinger
-        lf = (0.135, 0.165, 0.185, 0.172)[pk]
-        wf = (0.064, 0.070, 0.074, 0.072)[pk]
-        sblock(f"Finger_{sd}_{k}_b", (wf, 0.115, lf), (fx, -0.435, 1.43 - lf / 2 + 0.010), M["skin"], f"finger_{k}.{sd}", e=0.8, res=(20, 14))
-        sblock(f"Knoechel_{sd}_{k}", (wf * 1.02, 0.07, 0.06), (fx, -0.385, 1.505 - 0.004 * pk), M["skin"], f"finger_{k}.{sd}", e=0.8, res=(14, 10))
-    sblock(f"Daumen_{sd}", (0.14, 0.24, 0.15), (hx - s * 0.20, -0.33, 1.44), M["skin"], f"thumb.{sd}", e=0.85, rot=(0, s * 0.30, 0), res=(20, 14))
-    sblock(f"Daumen_Spitze_{sd}", (0.11, 0.16, 0.11), (hx - s * 0.16, -0.46, 1.47), M["skin"], f"thumb.{sd}", e=0.85, rot=(0, s * 0.30, 0), res=(18, 12))
-    sblock(f"Handruecken_{sd}", (0.36, 0.22, 0.22), (hx, -0.10, 1.47), M["skin"], f"hand.{sd}", e=0.6, res=(24, 16))
+        fx = hx + (k - 1.5) * 0.098
+        sblock(f"Finger_{sd}_{k}", (0.090, 0.16, 0.22), (fx, -0.335, 1.385), M["skin"], f"finger_{k}.{sd}", e=0.55, res=(18, 14))
+    sblock(f"Daumen_{sd}", (0.13, 0.25, 0.12), (hx - s * 0.17, -0.31, 1.47), M["skin"], f"thumb.{sd}", e=0.7, rot=(0, 0, s * 0.35), res=(18, 14))
     blend_merge(f"CHR_Main_Hand_{sd}_Haut", 0.0085, smooth=(0.5, 6))
     merge(f"CHR_Main_Hand_{sd}", origin=f"CHR_Main_Hand_{sd}_Haut")
 
