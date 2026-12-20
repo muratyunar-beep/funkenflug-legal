@@ -27,7 +27,7 @@ def hairline(out):
     """Stirn teilweise frei: Haarkante mittig hoch, zu den Schlaefen hin tiefer."""
     if out.y < -0.30:
         cen = 1.0 - ss(0.05, 0.50, abs(out.x))
-        out.z = max(out.z, 0.15 - 0.02 * cen * 0 - 0.17 * (1 - cen) * abs(math.sin(out.x * 6.0 + 0.6)) ** 0.8 - 0.03 * math.cos(out.x * 17) * (1 - cen * 0.5))
+        out.z = max(out.z, 0.20 - 0.02 * cen * 0 - 0.17 * (1 - cen) * abs(math.sin(out.x * 6.0 + 0.6)) ** 0.8 - 0.03 * math.cos(out.x * 17) * (1 - cen * 0.5))
         out.y = max(out.y, -0.58)
     return out
 
@@ -44,7 +44,7 @@ def spine(th, ph, psi, L, lift, flick, curl, n=14):
             pos = HC + Vector((HAX[0] * d.x, HAX[1] * d.y, HAX[2] * d.z)) * k_rad
             pos.z = max(pos.z, HZ - 0.05)
             if pos.y < -0.28:                              # nie vor/unter die Brauen: Augen bleiben frei
-                pos.z = max(pos.z, HZ + 0.30)
+                pos.z = max(pos.z, HZ + 0.40)
                 pos.y = max(pos.y, FY - 0.06)
             pts.append(pos)
             bb = d.cross(tt)
@@ -60,6 +60,7 @@ def spine(th, ph, psi, L, lift, flick, curl, n=14):
 
 def loft_lock(name, pts, W, T, pointed=False):
     bm = bmesh.new()
+    ph0, ph1 = hrng.uniform(0, 6.28), hrng.uniform(0, 6.28)
     n = len(pts)
     rings = []
     seg = 12
@@ -75,7 +76,7 @@ def loft_lock(name, pts, W, T, pointed=False):
             prof = (1.0 - s ** 1.5) ** 1.1 * (0.7 + 0.3 * ss(0.0, 0.2, s))
         else:
             prof = (1.0 - s ** 2.4) ** 0.8 * (0.7 + 0.3 * ss(0.0, 0.2, s))
-        prof *= flare * (0.97 if k < n - 1 else 0.0)
+        prof *= flare * (1.0 + 0.13 * math.sin(s * 6.0 + ph0) + 0.07 * math.sin(s * 11.0 + ph1)) * (0.97 if k < n - 1 else 0.0)
         ring = []
         for j in range(seg):
             an = 2 * math.pi * j / seg
@@ -114,8 +115,8 @@ def loft_lock(name, pts, W, T, pointed=False):
 # phi: -90 = vorn, 90 = hinten, 0 = rechts (+x), 180 = links.  psi 0 = nach unten am Schaedel, +-90 = seitlich entlang.
 LOCKS = [
     # Krone: lange, unterschiedlich breite Straehnen, Spitzen nach oben/zur Seite
-    (0.18, 205, 20, 1.45, 0.10, 0.50, 0.5, 0.12, False),
-    (0.30, -25, -35, 1.30, 0.09, 0.55, -0.6, 0.11, True),
+    (0.18, 205, 20, 1.45, 0.10, 0.45, 0.5, 0.105, False),
+    (0.38, -15, -60, 1.10, 0.09, 0.45, -0.6, 0.085, True),
     (0.45, 100, 15, 1.60, 0.09, 0.28, 0.4, 0.14, False),
     (0.52, -155, 65, 1.25, 0.10, 0.45, 0.5, 0.10, True),
     (0.70, 35, 5, 1.45, 0.08, 0.50, -0.4, 0.13, False),
@@ -129,13 +130,28 @@ LOCKS = [
     (1.25, 5, 0, 0.95, 0.04, 0.30, 0.3, 0.11, True),
     (1.28, 183, 0, 0.85, 0.04, 0.26, -0.3, 0.10, False),
     # Stirn: Straehnen laufen seitlich ueber den Haaransatz, Stirnmitte bleibt teilweise frei
-    (0.98, -118, 78, 1.15, 0.08, 0.42, 0.4, 0.10, True),
-    (0.92, -70, 72, 1.00, 0.08, 0.38, -0.4, 0.11, False),
-    (1.05, -42, -55, 0.80, 0.06, 0.30, -0.3, 0.09, True),
+    (0.96, -125, 70, 0.95, 0.12, 0.42, 0.4, 0.062, True),
+    (0.94, -104, -40, 0.80, 0.11, 0.36, -0.3, 0.075, False),
+    (0.97, -82, 60, 1.05, 0.12, 0.44, 0.5, 0.068, False),
+    (0.95, -60, -65, 0.75, 0.11, 0.38, -0.4, 0.058, True),
+    (1.00, -40, 50, 0.70, 0.10, 0.34, 0.3, 0.064, False),
     # gezielte Akzente: Spitzen nach oben/seitlich
     (0.55, 62, 40, 0.80, 0.12, 0.60, 0.0, 0.11, True),
     (0.72, -125, -50, 0.75, 0.12, 0.55, 0.0, 0.10, True),
+    # Hinterkopf: weitere, unterschiedlich lange Straehnen, wachsen aus dem Grundvolumen
+    (0.85, 40, 8, 1.00, 0.05, 0.20, 0.3, 0.085, False),
+    (0.88, 135, -10, 0.90, 0.05, 0.18, -0.3, 0.075, True),
+    (1.05, 80, 6, 1.20, 0.04, 0.16, 0.2, 0.095, False),
+    (1.12, 125, -8, 0.80, 0.04, 0.14, -0.3, 0.07, False),
+    (1.10, 55, 12, 0.85, 0.04, 0.15, 0.3, 0.08, True),
 ]
+_fr = random.Random(33)
+for _ in range(9):                                   # schmale Fuellstraehnen zwischen den grossen
+    th_ = _fr.uniform(0.35, 1.05)
+    ph_ = _fr.uniform(-170, 190)
+    if -170 < ph_ < -10 and th_ < 1.1:
+        continue
+    LOCKS.append((th_, ph_, _fr.uniform(-55, 55), _fr.uniform(0.6, 0.95), 0.06, _fr.uniform(0.18, 0.34), _fr.uniform(-0.4, 0.4), _fr.uniform(0.040, 0.058), _fr.random() < 0.4))
 
 
 def build():
@@ -144,14 +160,15 @@ def build():
     sblock("Haar_Basis_Hinten", (1.12, 0.70, 0.80), (0, 0.27, HZ + 0.12), M["hair"], "head", e=0.8, res=(40, 24))
     for s in (-1, 1):
         sblock(f"Haar_Basis_Seite_{s}", (0.34, 0.66, 0.50), (s * 0.50, 0.06, HZ + 0.30), M["hair"], "head", e=0.8, res=(24, 16))
-        sblock(f"Haar_Nacken_{s}", (0.34, 0.30, 0.30), (s * 0.30, 0.50, HZ - 0.30), M["hair"], "head", e=0.8, res=(24, 16))
+        jr = random.Random(5)
     for i, (th, ph, psi, L, lift, flick, curl, W, pointed) in enumerate(LOCKS):
+        L, W, psi = L * jr.uniform(0.9, 1.12), W * jr.uniform(0.85, 1.2), psi + jr.uniform(-12, 12)
         crown = th < 0.9
         lift = lift * 2.2 + (0.05 if crown else 0.03)
         flick = flick * 0.6
         front = -170 < ph < -10 or ph > 350
         if crown:                                   # Krone: kuerzer, steiler, Spitzen heben ab -> Volumen statt Haengen
-            L, lift, flick, W = L * 0.85, lift * 1.3, flick * 1.0, W * 1.7
+            L, lift, flick, W = L * 0.85, lift * 1.3, flick * 0.75, W * 1.7
         elif not front:
             W = W * 1.25                             # Seiten/Hinterkopf: nicht ueber die Ohren/den Nacken haengen
             L = L * 0.72
