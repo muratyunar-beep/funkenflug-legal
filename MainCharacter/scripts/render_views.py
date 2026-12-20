@@ -19,6 +19,13 @@ sc.cycles.samples = samples
 sc.cycles.use_denoising = True
 sc.cycles.max_bounces = 6
 sc.view_settings.view_transform = "AgX"
+for _look in ("AgX - Punchy", "Punchy"):
+    try:
+        sc.view_settings.look = _look
+        break
+    except TypeError:
+        pass
+print("LOOK", sc.view_settings.look)
 sc.render.resolution_x = sc.render.resolution_y = res
 
 w = bpy.data.worlds.new("Studio")

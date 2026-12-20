@@ -62,17 +62,17 @@ def mat(name, rgb, rough=0.5, bump=None, **inp):
 
 
 M = {}
-M["skin"] = mat("MAT_Skin", (0.93, 0.63, 0.45), 0.5, Subsurface_Weight=0.15)
+M["skin"] = mat("MAT_Skin", (0.93, 0.58, 0.40), 0.55, bump=("noise", 400, 0.12, 0.003), Subsurface_Weight=0.3, Subsurface_Scale=0.12)
 M["skin"].node_tree.nodes["Principled BSDF"].inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
 M["freckle"] = mat("MAT_Freckles", (0.74, 0.38, 0.22), 0.6)
-M["hoodie"] = mat("MAT_Hoodie_Red", (0.42, 0.008, 0.02), 0.72, bump=("noise", 40, 0.35, 0.02), Sheen_Weight=0.05)
-M["rib"] = mat("MAT_Hoodie_Rib", (0.26, 0.006, 0.018), 0.85, bump=("weave", 90, 0.4, 0.02))
+M["hoodie"] = mat("MAT_Hoodie_Red", (0.50, 0.010, 0.026), 0.85, bump=("noise", 330, 0.22, 0.006), Sheen_Weight=0.12)
+M["rib"] = mat("MAT_Hoodie_Rib", (0.50, 0.015, 0.035), 0.88, bump=("weave", 220, 0.25, 0.004))
 M["cord"] = mat("MAT_Hoodie_Cords", (0.95, 0.95, 0.93), 0.8, bump=("noise", 120, 0.3, 0.01))
-M["denim"] = mat("MAT_Denim", (0.07, 0.12, 0.26), 0.8, bump=("weave", 110, 0.35, 0.015))
-M["seam"] = mat("MAT_Denim_Seam", (0.05, 0.08, 0.18), 0.85)
-M["shoe"] = mat("MAT_Sneakers", (0.92, 0.92, 0.94), 0.5)
-M["sole"] = mat("MAT_Sneaker_Sole", (0.72, 0.72, 0.76), 0.6)
-M["nylon"] = mat("MAT_Backpack", (0.05, 0.05, 0.06), 0.7, bump=("weave", 130, 0.3, 0.012))
+M["denim"] = mat("MAT_Denim", (0.08, 0.13, 0.28), 0.85, bump=("weave", 260, 0.3, 0.004))
+M["seam"] = mat("MAT_Denim_Seam", (0.62, 0.45, 0.20), 0.8)
+M["shoe"] = mat("MAT_Sneakers", (0.90, 0.90, 0.92), 0.6, bump=("noise", 350, 0.12, 0.004))
+M["sole"] = mat("MAT_Sneaker_Sole", (0.70, 0.70, 0.74), 0.72)
+M["nylon"] = mat("MAT_Backpack", (0.05, 0.05, 0.06), 0.75, bump=("weave", 300, 0.3, 0.004))
 M["metal"] = mat("MAT_Details", (0.75, 0.74, 0.7), 0.4, Metallic=0.8)
 M["gold"] = mat("MAT_Logo_Gold", (0.9, 0.62, 0.12), 0.5, Metallic=0.35)
 M["brow"] = mat("MAT_Eyebrows", (0.16, 0.055, 0.025), 0.55)
@@ -85,15 +85,16 @@ M["pupil"] = mat("MAT_Pupils", (0.01, 0.01, 0.01), 0.1, Coat_Weight=1.0)
 
 m, nt, hb = new_mat("MAT_Hair")
 hb.inputs["Roughness"].default_value = 0.55
-hb.inputs["Specular IOR Level"].default_value = 0.4
+hb.inputs["Specular IOR Level"].default_value = 0.35
+hb.inputs["Coat Weight"].default_value = 0.0
 tc = nt.nodes.new("ShaderNodeTexCoord")
 no = nt.nodes.new("ShaderNodeTexNoise")
-no.inputs["Scale"].default_value = 2.2
+no.inputs["Scale"].default_value = 3.2
 no.inputs["Detail"].default_value = 3
 nt.links.new(tc.outputs["Object"], no.inputs["Vector"])
 cr = nt.nodes.new("ShaderNodeValToRGB")
-cr.color_ramp.elements[0].color = (*lin((0.10, 0.032, 0.012)), 1)
-cr.color_ramp.elements[1].color = (*lin((0.36, 0.13, 0.05)), 1)
+cr.color_ramp.elements[0].color = (*lin((0.10, 0.030, 0.012)), 1)
+cr.color_ramp.elements[1].color = (*lin((0.34, 0.115, 0.045)), 1)
 nt.links.new(no.outputs["Fac"], cr.inputs["Fac"])
 nt.links.new(cr.outputs["Color"], hb.inputs["Base Color"])
 M["hair"] = m
@@ -218,13 +219,14 @@ def bake(o):
     me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
     for p in me.polygons:
         p.use_smooth = True
-    name, mw, bone = o.name, o.matrix_world.copy(), o.get("bone", "root")
+    name, mw, bone, keep = o.name, o.matrix_world.copy(), o.get("bone", "root"), o.get("keepgroups", 0)
     bpy.data.objects.remove(o)
     n = bpy.data.objects.new(name, me)
     n.matrix_world = mw
     COL.objects.link(n)
-    vg = n.vertex_groups.new(name=bone)
-    vg.add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    if not keep:
+        vg = n.vertex_groups.new(name=bone)
+        vg.add(list(range(len(me.vertices))), 1.0, "REPLACE")
     n["bone"] = bone
     return n
 
@@ -247,15 +249,107 @@ def merge(name, origin=None):
     return r
 
 
+# ============================================================ Organische Bausteine (v3)
+from mathutils import noise as mnoise
+
+
+def spow(v, m):
+    return math.copysign(abs(v) ** m, v)
+
+
+def ss(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def sblock(name, size, loc, mat_, bone, e=0.5, rot=(0, 0, 0), deform=None, res=(48, 28), smooth_pole=True):
+    """Weicher Block (Superellipsoid): e=1 Ellipsoid, e~0.4 rundlicher Block."""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=res[0], v_segments=res[1], radius=1.0)
+    a, b, c = size[0] / 2, size[1] / 2, size[2] / 2
+    for v in bm.verts:
+        d = v.co.normalized()
+        u = math.atan2(d.y, d.x)
+        w = math.asin(max(-1.0, min(1.0, d.z)))
+        cw, sw, cu, su = math.cos(w), math.sin(w), math.cos(u), math.sin(u)
+        co = Vector((a * spow(cw, e) * spow(cu, e), b * spow(cw, e) * spow(su, e), c * spow(sw, e)))
+        v.co = deform(co) if deform else co
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.location = loc
+    o.rotation_euler = Euler(rot)
+    return finish(o, mat_, bone)
+
+
+def ridges(o, amp, freq, axis_scale=(1.0, 1.0)):
+    """Vertikale Rippen (Buendchen) durch Verschiebung entlang der Normalen."""
+    me = o.data
+    me.calc_normals() if hasattr(me, "calc_normals") else None
+    for v, n in zip(me.vertices, me.vertex_normals):
+        ang = math.atan2(v.co.y * axis_scale[1], v.co.x * axis_scale[0])
+        v.co += Vector(n.vector) * amp * math.sin(ang * freq)
+
+
+def blend_merge(name, vox, post=None, smooth=(0.6, 8)):
+    """Teile (gleiches Material) zu EINER organischen Huelle verschmelzen: Remesh -> Glaetten -> Gewichte uebertragen."""
+    objs = list(CUR)
+    CUR.clear()
+    pieces = [bake(o) for o in objs]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in pieces:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = pieces[0]
+    if len(pieces) > 1:
+        bpy.ops.object.join()
+    src = bpy.context.view_layer.objects.active
+    src.name = name + "_SRC"
+    dst = src.copy()
+    dst.data = src.data.copy()
+    dst.name = name
+    COL.objects.link(dst)
+    rm = dst.modifiers.new("Remesh", "REMESH")
+    rm.mode = "VOXEL"
+    rm.voxel_size = vox
+    rm.adaptivity = 0.0
+    sm = dst.modifiers.new("Smooth", "SMOOTH")
+    sm.factor, sm.iterations = smooth
+    dt = dst.modifiers.new("Gewichte", "DATA_TRANSFER")
+    dt.object = src
+    dt.use_vert_data = True
+    dt.data_types_verts = {"VGROUP_WEIGHTS"}
+    dt.vert_mapping = "NEAREST"
+    dt.layers_vgroup_select_src = "ALL"
+    dt.layers_vgroup_select_dst = "NAME"
+    dst["keepgroups"] = 1
+    out = bake(dst)
+    bpy.data.objects.remove(src)
+    if post:
+        me = out.data
+        for v, n in zip(me.vertices, me.vertex_normals):
+            nn = Vector(n.vector)
+            v.co += nn * post(v.co.copy(), nn)
+    for p in out.data.polygons:
+        p.use_smooth = True
+    out["keepgroups"] = 1
+    CUR.append(out)
+    return out
+
+
 # ============================================================ Layout (Einheiten)
 HZ = 3.17            # Kopfmitte
 HW, HD, HH = 1.05, 0.95, 1.0
-FY = -HD / 2         # Gesichtsebene y=-0.475
-F = 1.85             # Skalierung der (frueher kleineren) Gesichtsdetails
+FY = -HD / 2
+F = 1.85
 XF = 1.75
+EK = 0.80            # Augen etwas kleiner/natuerlicher
 
 
-def P(x, y, z):  # alte Gesichtskoordinaten -> neue
+def P(x, y, z):
     return (x * XF, FY + (y + 0.25) * F, HZ + z * F)
 
 
@@ -263,92 +357,115 @@ def A(x, y, z):
     return (x * F, y * F, z * F)
 
 
-# ============================================================ Kopf
-rbox("Kopf", (HW, HD, HH), (0, 0, HZ), M["skin"], "head", bevel=0.2, seg=7)
+# ============================================================ Kopf (weicher Block, Hals/Nase/Ohren verschmolzen)
+def head_def(co):
+    z = co.z
+    low = 1.0 - ss(-0.5, 0.05, z)  # 1 am Kinn
+    s = 1.0 - 0.10 * low
+    return Vector((co.x * s, co.y * (1.0 - 0.05 * low), z))
+
+
+sblock("Kopf", (HW, HD, HH), (0, 0, HZ), M["skin"], "head", e=0.42, deform=head_def, res=(72, 44))
 for s in (-1, 1):
-    rbox(f"Ohr_{s}", (0.07, 0.13, 0.2), (s * (HW / 2 + 0.01), 0.04, HZ - 0.04), M["skin"], "head", bevel=0.03)
-ell("Nase", A(0.029, 0.028, 0.028), P(0, -0.258, -0.04), M["skin"], "head")
+    sblock(f"Ohr_{s}", (0.10, 0.15, 0.22), (s * (HW / 2 - 0.005), 0.04, HZ - 0.04), M["skin"], "head", e=0.8, res=(24, 16))
+sblock("Nase", A(0.054, 0.060, 0.050), P(0, -0.256, -0.035), M["skin"], "head", e=0.95, res=(24, 16))
+sblock("Hals", (0.36, 0.36, 0.34), (0, 0.0, 2.64), M["skin"], "neck", e=0.6, res=(32, 20))
+blend_merge("CHR_Main_Head_Haut", 0.014)
+
 rng = random.Random(11)
 n_fr = 0
-while n_fr < 52:
-    if n_fr < 40:
+while n_fr < 56:
+    if n_fr < 44:
         s = rng.choice((-1, 1))
-        x, z = s * rng.uniform(0.14, 0.235), rng.uniform(-0.125, -0.085)
+        x, z = s * rng.uniform(0.13, 0.235), rng.uniform(-0.125, -0.07)
         if abs(x) < 0.15 and z > -0.09:
             continue
     else:
-        x, z = rng.uniform(-0.028, 0.028), rng.uniform(-0.055, -0.012)
-    ell(f"Sommersprosse_{n_fr}", A(0.0042, 0.002, 0.0038), P(x, -0.2505, z), M["freckle"], "head", seg=8, rings=6)
+        x, z = rng.uniform(-0.03, 0.03), rng.uniform(-0.05, -0.01)
+    ell(f"Sommersprosse_{n_fr}", A(0.0032, 0.0018, 0.003), P(x, -0.2504, z), M["freckle"], "head", seg=8, rings=6)
     n_fr += 1
-HEAD = merge("CHR_Main_Head")
+HEAD = merge("CHR_Main_Head", origin="CHR_Main_Head_Haut")
 
-# Augen, Lider, Brauen (je Seite getrennt animierbar)
-EYE = {}
+# ============================================================ Augen, Lider, Brauen
+btaper_cu = bpy.data.curves.new("btaper", "CURVE")
+sp = btaper_cu.splines.new("POLY")
+sp.points.add(3)
+for p, c in zip(sp.points, [(0, 0.45, 0, 1), (0.3, 1.0, 0, 1), (0.7, 1.0, 0, 1), (1, 0.4, 0, 1)]):
+    p.co = c
+btaper = bpy.data.objects.new("btaper", btaper_cu)
+bpy.context.scene.collection.objects.link(btaper)
+
 for s, sd in ((-1, "L"), (1, "R")):
     ex, ey, ez = P(s * 0.133, -0.232, 0.01)
-    ell(f"Augapfel_{sd}", A(0.088, 0.045, 0.10), (ex, ey, ez), M["sclera"], f"eye.{sd}")
-    ell(f"Iris_{sd}", A(0.060, 0.014, 0.072), (ex + s * 0.011, P(0, -0.272, 0)[1], ez - 0.007), M["iris"], f"eye.{sd}")
-    ell(f"Pupille_{sd}", A(0.03, 0.010, 0.037), (ex + s * 0.011, P(0, -0.2815, 0)[1], ez - 0.007), M["pupil"], f"eye.{sd}")
-    ell(f"Glanz1_{sd}", A(0.016, 0.006, 0.019), (ex + s * 0.048, P(0, -0.288, 0)[1], ez + 0.055), M["spec"], f"eye.{sd}")
-    ell(f"Glanz2_{sd}", A(0.008, 0.004, 0.009), (ex - s * 0.026, P(0, -0.286, 0)[1], ez - 0.048), M["spec"], f"eye.{sd}")
-    EYE[sd] = merge(f"CHR_Main_Eye_{sd}", origin=f"Augapfel_{sd}")
+    k = EK
+    ell(f"Augapfel_{sd}", A(0.088 * k, 0.045, 0.10 * k), (ex, ey, ez), M["sclera"], f"eye.{sd}")
+    ell(f"Iris_{sd}", A(0.070 * k, 0.014, 0.082 * k), (ex + s * 0.008, P(0, -0.272, 0)[1], ez - 0.006), M["iris"], f"eye.{sd}")
+    ell(f"Pupille_{sd}", A(0.03 * k, 0.010, 0.037 * k), (ex + s * 0.008, P(0, -0.2815, 0)[1], ez - 0.006), M["pupil"], f"eye.{sd}")
+    ell(f"Glanz1_{sd}", A(0.012, 0.005, 0.014), (ex + s * 0.035, P(0, -0.288, 0)[1], ez + 0.045), M["spec"], f"eye.{sd}")
+    ell(f"Glanz2_{sd}", A(0.006, 0.003, 0.007), (ex - s * 0.02, P(0, -0.286, 0)[1], ez - 0.038), M["spec"], f"eye.{sd}")
+    merge(f"CHR_Main_Eye_{sd}", origin=f"Augapfel_{sd}")
 
-    half_ell(f"Lid_{sd}", A(0.094, 0.050, 0.106), (ex, ey, ez), M["skin"], f"lid_upper.{sd}", rot=(math.radians(-78), 0, 0))
-    curve(f"Lidlinie_{sd}", [(ex - 0.172, ey - 0.055, ez + 0.02), (ex, ey - 0.085, ez + 0.187), (ex + 0.172, ey - 0.055, ez + 0.02)],
-          0.014, M["lash"], f"lid_upper.{sd}")
+    half_ell(f"Lid_{sd}", A(0.091 * k, 0.048, 0.103 * k), (ex, ey, ez), M["skin"], f"lid_upper.{sd}", rot=(math.radians(-78), 0, 0))
+    curve(f"Lidlinie_{sd}", [(ex - 0.141, ey - 0.052, ez + 0.02), (ex, ey - 0.075, ez + 0.158), (ex + 0.141, ey - 0.052, ez + 0.02)],
+          0.0085, M["lash"], f"lid_upper.{sd}")
     merge(f"CHR_Main_Lid_Upper_{sd}", origin=f"Lid_{sd}")
-    half_ell(f"LidU_{sd}", A(0.094, 0.050, 0.106), (ex, ey, ez), M["skin"], f"lid_lower.{sd}", keep="lower", rot=(math.radians(78), 0, 0))
+    half_ell(f"LidU_{sd}", A(0.091 * k, 0.048, 0.103 * k), (ex, ey, ez), M["skin"], f"lid_lower.{sd}", keep="lower", rot=(math.radians(78), 0, 0))
     merge(f"CHR_Main_Lid_Lower_{sd}")
 
-    bx, by, bz = P(s * 0.138, -0.262, 0.155 + (0.02 if s > 0 else 0))
-    rbox(f"Braue_{sd}", A(0.155, 0.036, 0.038), (bx, by, bz), M["brow"], f"brow.{sd}", bevel=0.026,
-         rot=(0, s * (-0.22 if s > 0 else -0.12), 0))
+    bx, by, bz = P(s * 0.138, -0.262, 0.145 + (0.015 if s > 0 else 0))
+    tilt = -0.10 if s > 0 else -0.05
+    pts = [(bx - 0.14, by - 0.02, bz - 0.02 * s * tilt * 5), (bx, by - 0.035, bz + 0.03), (bx + 0.14, by - 0.02, bz - 0.01)]
+    if s < 0:
+        pts = [(bx - 0.14, by - 0.02, bz - 0.005), (bx, by - 0.035, bz + 0.03), (bx + 0.14, by - 0.02, bz - 0.02)]
+    cu = curve(f"Braue_{sd}", pts, 0.036, M["brow"], f"brow.{sd}")
+    cu.data.taper_object = btaper
     merge(f"CHR_Main_Brow_{sd}")
+bpy.data.objects.remove(btaper)
 
-# Mund (eigenes Mesh: Hoehle, Zaehne, Zunge, Lippenlinie -> Shape Keys)
+# Mund
 MZ = HZ - 0.115 * F
 mx, my, mz = P(0, -0.234, -0.115 + 0.03)
 half_ell("Mundhoehle", A(0.135, 0.045, 0.09), (0, my, mz), M["mouth"], "jaw", keep="lower", fill=True)
-rbox("Zaehne_oben", A(0.22, 0.012, 0.032), P(0, -0.276, -0.115 + 0.016), M["teeth"], "head", bevel=0.01, seg=2)
+sblock("Zaehne_oben", A(0.215, 0.016, 0.034), P(0, -0.276, -0.115 + 0.016), M["teeth"], "head", e=0.45, res=(24, 12))
 ell("Zunge", A(0.06, 0.012, 0.03), P(0, -0.268, -0.115 - 0.05), M["tongue"], "jaw")
 curve("Lippenlinie", [P(-0.134, -0.262, -0.085), P(-0.06, -0.276, -0.17), P(0.06, -0.276, -0.17), P(0.134, -0.262, -0.085)],
-      0.011, M["mouth"], "jaw")
+      0.008, M["mouth"], "jaw")
 merge("CHR_Main_Mouth", origin="Mundhoehle")
 
-# ============================================================ Haare
-hrng = random.Random(7)
+# ============================================================ Haare: zusammenhaengende Bueschel -> verschmolzene Masse
+hrng = random.Random(21)
 HC = Vector((0, 0.04, HZ + 0.30))
-# Grundvolumen (Halbellipsoide) unter den Haarbueschen
-half_ell("Haar_Basis_Oben", (0.58, 0.52, 0.30), HC, M["hair"], "head")
-ell("Haar_Basis_Hinten", (0.57, 0.36, 0.55), (0, 0.27, HZ + 0.0), M["hair"], "head")
+HAX = (0.60, 0.55, 0.34)
+
+
+def flat_low(co):
+    return Vector((co.x, co.y, co.z if co.z > 0 else co.z * 0.12))
+
+
+sblock("Haar_Basis_Oben", (HAX[0] * 2, HAX[1] * 2, HAX[2] * 2), HC, M["hair"], "head", e=0.8, deform=flat_low, res=(40, 24))
+sblock("Haar_Basis_Hinten", (1.14, 0.74, 1.10), (0, 0.27, HZ + 0.0), M["hair"], "head", e=0.8, res=(40, 24))
 for s in (-1, 1):
-    ell(f"Haar_Basis_Seite_{s}", (0.14, 0.34, 0.26), (s * 0.52, 0.06, HZ + 0.30), M["hair"], "head")
+    sblock(f"Haar_Basis_Seite_{s}", (0.34, 0.66, 0.50), (s * 0.50, 0.06, HZ + 0.30), M["hair"], "head", e=0.8, res=(24, 16))
 
 taper_cu = bpy.data.curves.new("taper", "CURVE")
 sp = taper_cu.splines.new("POLY")
-sp.points.add(3)
-for p, c in zip(sp.points, [(0, 0.9, 0, 1), (0.25, 1.0, 0, 1), (0.7, 0.62, 0, 1), (1, 0.05, 0, 1)]):
+sp.points.add(4)
+for p, c in zip(sp.points, [(0, 0.9, 0, 1), (0.25, 1.0, 0, 1), (0.55, 0.78, 0, 1), (0.88, 0.3, 0, 1), (1, 0.06, 0, 1)]):
     p.co = c
 taper = bpy.data.objects.new("taper", taper_cu)
 bpy.context.scene.collection.objects.link(taper)
 SI = [0]
+UP = Vector((0, 0, 1))
+TOP_MAX = 4.06
 
 
-def tuft(root, direction, length, radius, bend):
-    d = direction.normalized()
-    side = d.cross(Vector((0, 0, 1)))
-    if side.length < 1e-3:
-        side = Vector((1, 0, 0))
-    side.normalize()
-    curl = hrng.uniform(-1, 1) * length * 0.22
-    pts = [root - d * 0.10,
-           root + d * length * 0.38 + side * curl,
-           root + d * length * 0.75 - side * curl * 0.5 + bend * 0.5,
-           root + d * length + bend]
-    cu = bpy.data.curves.new("ht", "CURVE")
+def lock(root, d, L, r, bend):
+    d = d.normalized()
+    pts = [root - d * 0.12, root + d * L * 0.35 + bend * 0.18, root + d * L * 0.7 + bend * 0.6, root + d * L + bend]
+    cu = bpy.data.curves.new("hl", "CURVE")
     cu.dimensions = "3D"
-    cu.bevel_depth = radius
-    cu.bevel_resolution = 4
+    cu.bevel_depth = r
+    cu.bevel_resolution = 5
     cu.taper_object = taper
     cu.use_fill_caps = True
     spl = cu.splines.new("BEZIER")
@@ -357,150 +474,258 @@ def tuft(root, direction, length, radius, bend):
         bp.co = p
         bp.handle_left_type = bp.handle_right_type = "AUTO"
     SI[0] += 1
-    o = bpy.data.objects.new(f"ht{SI[0]}", cu)
+    o = bpy.data.objects.new(f"hl{SI[0]}", cu)
     bpy.context.scene.collection.objects.link(o)
     finish(o, M["hair"], "head", smooth=False)
 
 
-def surf(t, ph, c=HC, ax=(0.58, 0.52, 0.30)):
+def clump(root, d, L, r, nsub, curl):
+    d = d.normalized()
+    side = d.cross(UP)
+    side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+    # Spitzenhoehe begrenzen (Gesamthoehe ~4.0)
+    if d.z > 0.1:
+        L = min(L, max(0.12, (TOP_MAX - root.z) / d.z))
+    for i in range(nsub):
+        off = (side * hrng.uniform(-1, 1) + UP * hrng.uniform(-0.6, 0.6)) * (0.05 + 0.02 * nsub)
+        dd = (d + Vector((hrng.uniform(-.18, .18), hrng.uniform(-.18, .18), hrng.uniform(-.12, .12)))).normalized()
+        Ls = L * hrng.uniform(0.6, 1.0)
+        rs = r * hrng.uniform(0.65, 1.0)
+        bend = side * curl * Ls * hrng.uniform(0.18, 0.34) + UP * Ls * hrng.uniform(0.0, 0.12)
+        lock(root + off, dd, Ls, rs, bend)
+
+
+def surf(t, ph):
     n = Vector((math.sin(t) * math.cos(ph), math.sin(t) * math.sin(ph), math.cos(t)))
-    return n, c + Vector((ax[0] * n.x, ax[1] * n.y, ax[2] * n.z))
+    return n, HC + Vector((HAX[0] * n.x, HAX[1] * n.y, HAX[2] * n.z))
 
 
-# Bueschel mit gemeinsamer Fliessrichtung: oben nach aussen/hinten gekaemmt, Spitzen leicht nach rechts gedreht
-for size, cnt, (r0, r1), (l0, l1) in (("gross", 24, (0.12, 0.15), (0.38, 0.55)),
-                                      ("mittel", 44, (0.09, 0.12), (0.30, 0.45)),
-                                      ("klein", 26, (0.065, 0.09), (0.2, 0.32))):
-    for _ in range(cnt):
-        t = hrng.uniform(0.05, 1.3)
-        ph = hrng.uniform(0, 2 * math.pi)
-        n, root = surf(t, ph)
-        if n.y < -0.2 and t > 0.85:
-            continue
-        flow = Vector((0.55 * (1 if root.x > 0 else -1) * min(1.0, abs(root.x) * 2.5 + 0.2), -0.35 + 0.5 * n.y, 0.25))
-        out = n * 0.9 + flow + Vector((hrng.uniform(-.25, .25), hrng.uniform(-.25, .25), hrng.uniform(-.05, .2)))
-        out.z = min(out.z, 0.55 * out.length)
-        bend = Vector((flow.x * 0.12, flow.y * 0.1, -0.05)) + Vector((hrng.uniform(-.05, .05), hrng.uniform(-.05, .05), 0))
-        tuft(root, out, hrng.uniform(l0, l1), hrng.uniform(r0, r1), bend)
-# Pony: nach vorn/oben/seitlich gekaemmte Spitzen ueber der Stirn
-for i in range(12):
-    x = -0.50 + i * (1.0 / 11)
-    root = Vector((x, FY - 0.0, HZ + 0.37))
-    out = Vector((x * 1.4 + hrng.uniform(-.2, .2), -0.7, 0.3 + hrng.uniform(0, .25)))
-    tuft(root, out, hrng.uniform(0.2, 0.32), hrng.uniform(0.085, 0.11), Vector((x * 0.3, -0.04, 0.05)))
-# Hinterkopf / Nacken (gelockte Masse)
-for _ in range(34):
-    root = Vector((hrng.uniform(-0.52, 0.52), hrng.uniform(0.3, 0.6), HZ + hrng.uniform(-0.35, 0.35)))
-    tuft(root, Vector((hrng.uniform(-.5, .5), 1.0, hrng.uniform(-.5, .3))), hrng.uniform(0.18, 0.3),
-         hrng.uniform(0.085, 0.115), Vector((0, 0.04, -0.1)))
+def flow_dir(n, root):
+    sx = math.copysign(min(1.0, abs(root.x) / 0.28), root.x) if abs(root.x) > 1e-3 else 0.0
+    d = n * 0.75 + Vector((sx * 0.55, -0.12 if n.y < 0 else 0.1, 0.42))
+    d.z = min(d.z, 0.6 * d.length)
+    return d
+
+
+# Oberseite: grosse, zusammenhaengende Bueschel mit gemeinsamer Fliessrichtung
+for _ in range(22):
+    t = hrng.uniform(0.05, 0.95)
+    n, root = surf(t, hrng.uniform(0, 2 * math.pi))
+    if n.y < -0.35:
+        continue
+    clump(root, flow_dir(n, root), hrng.uniform(0.40, 0.62), hrng.uniform(0.12, 0.17), 4, hrng.choice((-1, 1)))
+# Ring (Seiten/hinten): mittlere Bueschel, unterschiedliche Richtungen
+for _ in range(26):
+    t = hrng.uniform(0.95, 1.5)
+    n, root = surf(t, hrng.uniform(0, 2 * math.pi))
+    if n.y < -0.25:
+        continue
+    d = n * 1.0 + Vector((0, 0.1, 0.1 + hrng.uniform(-0.25, 0.25)))
+    clump(root, d, hrng.uniform(0.3, 0.48), hrng.uniform(0.13, 0.17), 3, hrng.choice((-1, 1)))
+# Pony: nach vorn/oben/seitlich gekaemmte Locken ueber der Stirn
+for i in range(9):
+    x = -0.48 + i * (0.96 / 8)
+    root = Vector((x, FY + 0.01, HZ + 0.36 + hrng.uniform(-0.02, 0.04)))
+    d = Vector((x * 1.5 + hrng.uniform(-.15, .15), -0.75, 0.38 + hrng.uniform(0, .25)))
+    clump(root, d, hrng.uniform(0.26, 0.42), hrng.uniform(0.10, 0.14), 3, 1 if x > 0 else -1)
+# Hinterkopf / Nacken
+for _ in range(9):
+    root = Vector((hrng.uniform(-0.5, 0.5), hrng.uniform(0.34, 0.6), HZ + hrng.uniform(-0.3, 0.3)))
+    clump(root, Vector((hrng.uniform(-.5, .5), 1.0, hrng.uniform(-.45, .25))), hrng.uniform(0.3, 0.46), hrng.uniform(0.15, 0.2), 3,
+          hrng.choice((-1, 1)))
 # Seiten ueber den Ohren
-for _ in range(20):
+for _ in range(12):
     s = hrng.choice((-1, 1))
-    root = Vector((s * 0.54, hrng.uniform(-0.15, 0.35), HZ + hrng.uniform(0.0, 0.4)))
-    tuft(root, Vector((s * 1.0, hrng.uniform(-.3, .4), hrng.uniform(0.0, .7))), hrng.uniform(0.16, 0.28),
-         hrng.uniform(0.08, 0.105), Vector((s * 0.06, 0.02, -0.1)))
-HAIR = merge("CHR_Main_Hair", origin="Haar_Basis_Oben")
+    root = Vector((s * 0.54, hrng.uniform(-0.15, 0.35), HZ + hrng.uniform(0.05, 0.4)))
+    clump(root, Vector((s * 1.0, hrng.uniform(-.3, .4), hrng.uniform(-0.1, .6))), hrng.uniform(0.2, 0.36), hrng.uniform(0.10, 0.13), 3, s)
+# charakteristische Einzelspitzen
+for _ in range(9):
+    t = hrng.uniform(0.2, 0.9)
+    n, root = surf(t, hrng.uniform(0, 2 * math.pi))
+    if n.y < -0.3:
+        continue
+    d = flow_dir(n, root)
+    d.z = max(d.z, 0.35 * d.length)
+    clump(root, d, hrng.uniform(0.5, 0.7), hrng.uniform(0.095, 0.12), 2, hrng.choice((-1, 1)))
+blend_merge("CHR_Main_Hair_Masse", 0.02, smooth=(0.6, 9))
 bpy.data.objects.remove(taper)
+HAIR = merge("CHR_Main_Hair", origin="CHR_Main_Hair_Masse")
 
-# ============================================================ Koerper
+
+# ============================================================ Hoodie (weiche Huelle, Schultern/Aermel verschmolzen, Falten)
 TZ = 1.995
-rbox("Torso_Hoodie", (1.0, 0.62, 1.15), (0, 0, TZ), M["hoodie"], "chest", bevel=0.14, seg=5)
-rbox("Saum_Rippe", (1.04, 0.66, 0.17), (0, 0, 1.505), M["rib"], "spine", bevel=0.05)
-rbox("Hals", (0.34, 0.34, 0.30), (0, 0, 2.68), M["skin"], "neck", bevel=0.06)
-rbox("Kapuze_hinten", (0.80, 0.38, 0.50), (0, 0.25, 2.62), M["hoodie"], "chest", bevel=0.14, seg=5)
-rbox("Kapuze_seite_L", (0.18, 0.50, 0.40), (-0.36, 0.0, 2.62), M["hoodie"], "chest", bevel=0.07)
-rbox("Kapuze_seite_R", (0.18, 0.50, 0.40), (0.36, 0.0, 2.62), M["hoodie"], "chest", bevel=0.07)
-for s in (-1, 1):
-    rbox(f"Kapuze_vorn_{s}", (0.32, 0.16, 0.40), (s * 0.22, -0.265, 2.60), M["hoodie"], "chest", bevel=0.06,
-         rot=(0.12, 0, s * -0.25))
-rbox("Zipper_Band", (0.04, 0.02, 1.05), (0, -0.315, 2.0), M["metal"], "chest", bevel=0.008, seg=2)
-rbox("Zipper_Schieber", (0.08, 0.03, 0.13), (0, -0.325, 2.42), M["metal"], "chest", bevel=0.015, seg=2)
-rbox("Naht_Mitte_L", (0.014, 0.014, 1.05), (-0.035, -0.312, 2.0), M["rib"], "chest", bevel=0.004, seg=1)
-rbox("Naht_Mitte_R", (0.014, 0.014, 1.05), (0.035, -0.312, 2.0), M["rib"], "chest", bevel=0.004, seg=1)
-for s in (-1, 1):
-    rbox(f"Tasche_{s}", (0.34, 0.05, 0.38), (s * 0.28, -0.33, 1.80), M["hoodie"], "chest", bevel=0.02, rot=(0, s * 0.32, 0))
-    rbox(f"Tasche_Naht_{s}", (0.37, 0.016, 0.03), (s * 0.275, -0.36, 1.985), M["rib"], "chest", bevel=0.006, seg=1,
-         rot=(0, s * 0.32, 0))
-    ell(f"Oese_{s}", (0.03, 0.014, 0.03), (s * 0.14, -0.33, 2.40), M["metal"], "chest", seg=12, rings=8)
-    curve(f"Kordel_{s}", [(s * 0.14, -0.335, 2.40), (s * 0.165, -0.365, 2.16), (s * 0.125, -0.36, 1.97), (s * 0.15, -0.355, 1.84)],
-          0.022, M["cord"], "chest")
-    cyl(f"Kordelende_{s}", 0.032, 0.09, (s * 0.15, -0.355, 1.80), M["metal"], "chest", rot=(0.05, 0, 0), verts=12)
-TORSO = merge("CHR_Main_Hoodie", origin="Torso_Hoodie")
 
+
+def torso_def(co):
+    low = 1.0 - ss(-0.575, -0.15, co.z)
+    return Vector((co.x * (1 - 0.05 * low), co.y * (1 - 0.04 * low), co.z))
+
+
+def sleeve_def(co, s=1):
+    # nach unten leicht verjuengt und nach aussen
+    t = (0.53 - co.z) / 1.06  # 0 oben, 1 unten
+    k = 1.0 - 0.14 * t
+    return Vector((co.x * k + s * 0.045 * t, co.y * k, co.z))
+
+
+sblock("Torso", (1.0, 0.62, 1.15), (0, 0, TZ), M["hoodie"], "chest", e=0.5, deform=torso_def, res=(56, 32))
+for s in (-1, 1):
+    sblock(f"Aermel_{s}", (0.37, 0.43, 1.08), (s * 0.655, 0.0, 2.03), M["hoodie"], f"sleeve.{'L' if s < 0 else 'R'}", e=0.62,
+           deform=lambda c, s=s: sleeve_def(c, s), res=(40, 28))
+    sblock(f"Tasche_{s}", (0.36, 0.09, 0.40), (s * 0.27, -0.30, 1.80), M["hoodie"], "chest", e=0.55, rot=(0, s * 0.30, 0), res=(24, 16))
+bpy.ops.mesh.primitive_torus_add(major_radius=0.36, minor_radius=0.14, major_segments=40, minor_segments=20)
+tor = bpy.context.active_object
+tor.name = "Kapuze_Ring"
+tor.data.transform(Matrix.Diagonal((1.0, 0.95, 1.0, 1)))
+tor.location = (0, 0.0, 2.60)
+finish(tor, M["hoodie"], "chest")
+sblock("Kapuze_Sack", (0.86, 0.46, 0.62), (0, 0.27, 2.50), M["hoodie"], "chest", e=0.7, res=(32, 20))
+
+
+def hoodie_post(co, n):
+    x, y, z = co.x, co.y, co.z
+    d = 0.003 * mnoise.noise(co * 16)
+    ax = abs(x)
+    wob = mnoise.noise(Vector((x * 2.5, y * 2.5, z * 1.2)))
+    # Bunchen ueber dem Saum
+    if ax < 0.6:
+        w = ss(1.56, 1.72, z) * (1 - ss(1.86, 2.0, z))
+        d += w * 0.016 * (math.sin(z * 36 + 4 * wob) * 0.5 + 0.5)
+    # Brustfalten schraeg zu den Armen
+    if y < -0.1 and ax < 0.5:
+        w = ss(0.12, 0.32, ax) * (1 - ss(0.40, 0.50, ax)) * ss(1.9, 2.15, z) * (1 - ss(2.35, 2.5, z))
+        d += w * 0.012 * math.sin((ax * 1.1 + z * 0.9) * 36 + 3 * wob)
+    # Aermel: Ellbogen + Handgelenk
+    if ax > 0.48 and z < 2.55:
+        w = ss(1.82, 1.95, z) * (1 - ss(2.08, 2.2, z))
+        d += w * 0.022 * math.sin(z * 46 + 3 * wob)
+        w2 = ss(1.62, 1.72, z) * (1 - ss(1.86, 1.96, z))
+        d += w2 * 0.016 * math.sin(z * 58 + 2 * wob)
+        w3 = ss(2.3, 2.45, z)  # Achselbereich
+        d += w3 * 0.01 * math.sin((z + ax) * 40 + wob * 3)
+    if z > 2.5:
+        d += 0.008 * mnoise.noise(co * 7)
+    return d
+
+
+blend_merge("CHR_Main_Hoodie_Stoff", 0.02, post=hoodie_post, smooth=(0.55, 7))
+
+# Rippen (echte Rillen) + Details
+sblock("Saum_Rippe", (1.06, 0.68, 0.19), (0, 0, 1.51), M["rib"], "spine", e=0.55, res=(140, 14))
+ridges(CUR[-1], 0.010, 46)
 for s, sd in ((-1, "L"), (1, "R")):
     ax = s * 0.69
-    rbox(f"Aermel_{sd}", (0.38, 0.44, 1.06), (ax, 0.0, 2.04), M["hoodie"], f"sleeve.{sd}", bevel=0.11, seg=5, cuts=7)
-    rbox(f"Bundchen_{sd}", (0.41, 0.47, 0.17), (ax, 0.0, 1.595), M["rib"], f"forearm.{sd}", bevel=0.05)
-    px = ax + s * 0.195
-    rbox(f"Wappen_{sd}", (0.02, 0.21, 0.20), (px, -0.02, 2.30), M["rib"], f"upper_arm.{sd}", bevel=0.01, seg=2)
-    rbox(f"Krone_Basis_{sd}", (0.026, 0.15, 0.035), (px + s * 0.008, -0.02, 2.24), M["gold"], f"upper_arm.{sd}", bevel=0.01, seg=2)
+    sblock(f"Bundchen_{sd}", (0.38, 0.45, 0.19), (ax + s * 0.04, 0.0, 1.585), M["rib"], f"forearm.{sd}", e=0.6, res=(120, 14))
+    ridges(CUR[-1], 0.010, 30)
+    px = ax + s * 0.20
+    sblock(f"Wappen_{sd}", (0.03, 0.22, 0.21), (px + s * 0.01, -0.02, 2.30), M["rib"], f"upper_arm.{sd}", e=0.55, res=(20, 14))
+    sblock(f"Krone_Basis_{sd}", (0.03, 0.15, 0.04), (px + s * 0.022, -0.02, 2.235), M["gold"], f"upper_arm.{sd}", e=0.5, res=(16, 10))
     for k in range(3):
-        rbox(f"Krone_Zacke_{sd}_{k}", (0.026, 0.036, 0.09 if k == 1 else 0.065),
-             (px + s * 0.008, -0.02 + (k - 1) * 0.05, 2.30), M["gold"], f"upper_arm.{sd}", bevel=0.01, seg=2)
-    merge(f"CHR_Main_Sleeve_{sd}", origin=f"Aermel_{sd}")
-
-    hx = ax + s * 0.015
-    rbox(f"Hand_{sd}", (0.38, 0.38, 0.34), (hx, 0.0, 1.35), M["skin"], f"hand.{sd}", bevel=0.09, seg=4)
-    for k in range(4):
-        rbox(f"Finger_{sd}_{k}", (0.082, 0.17, 0.27), (hx + (k - 1.5) * 0.09, -0.25, 1.32 - 0.008 * abs(k - 1.5)), M["skin"],
-             f"finger_{k}.{sd}", bevel=0.035, seg=3)
-    rbox(f"Daumen_{sd}", (0.13, 0.15, 0.22), (hx - s * 0.2, -0.2, 1.43), M["skin"], f"thumb.{sd}", bevel=0.045, seg=3,
-         rot=(0, s * 0.3, 0))
-    merge(f"CHR_Main_Hand_{sd}", origin=f"Hand_{sd}")
-
-
-# ============================================================ Hose
-rbox("Huefte", (0.98, 0.60, 0.32), (0, 0, 1.40), M["denim"], "pelvis", bevel=0.1, seg=4)
-rbox("Bund", (1.0, 0.62, 0.07), (0, 0, 1.52), M["seam"], "pelvis", bevel=0.02)
+        sblock(f"Krone_Zacke_{sd}_{k}", (0.03, 0.04, 0.095 if k == 1 else 0.07), (px + s * 0.022, -0.02 + (k - 1) * 0.05, 2.295),
+               M["gold"], f"upper_arm.{sd}", e=0.8, res=(16, 10))
+# Reissverschluss: Tape + Zaehne + Schieber
+sblock("Zipper_Tape_L", (0.045, 0.03, 1.05), (-0.04, -0.315, 2.0), M["rib"], "chest", e=0.5, res=(12, 24))
+sblock("Zipper_Tape_R", (0.045, 0.03, 1.05), (0.04, -0.315, 2.0), M["rib"], "chest", e=0.5, res=(12, 24))
+for i in range(34):
+    zz = 2.5 - i * 0.03
+    sblock(f"Zahn_{i}", (0.038 if i % 2 else 0.032, 0.026, 0.017), ((0.012 if i % 2 else -0.012), -0.331, zz), M["metal"], "chest", e=0.6, res=(10, 8))
+sblock("Zipper_Schieber", (0.075, 0.034, 0.13), (0, -0.335, 2.42), M["metal"], "chest", e=0.5, res=(16, 12))
+# Oesen + Kordeln mit natuerlichem Schwung + Metallenden
 for s in (-1, 1):
-    rbox(f"Hosentasche_Naht_{s}", (0.30, 0.018, 0.018), (s * 0.28, -0.305, 1.40), M["seam"], "pelvis", bevel=0.004, seg=1,
-         rot=(0, s * -0.7, 0))
-PELVIS = merge("CHR_Main_Pants_Hip", origin="Huefte")
+    sblock(f"Oese_{s}", (0.06, 0.03, 0.06), (s * 0.14, -0.328, 2.40), M["metal"], "chest", e=0.9, res=(16, 10))
+    curve(f"Kordel_{s}", [(s * 0.14, -0.335, 2.40), (s * 0.18, -0.372, 2.20), (s * 0.115, -0.383, 2.03), (s * 0.165, -0.375, 1.89), (s * 0.14, -0.368, 1.80)],
+          0.024, M["cord"], "chest")
+    sblock(f"Kordelende_{s}", (0.065, 0.065, 0.10), (s * 0.14, -0.368, 1.77), M["metal"], "chest", e=0.6, res=(14, 10))
+# Naehte (Faden) als duenne Kurven
+seam = bpy.data.materials.get("MAT_Hoodie_Rib")
+for nm, pts in (("Naht_Saum", [(-0.5, -0.325, 1.61), (0, -0.335, 1.61), (0.5, -0.325, 1.61)]),
+                ("Naht_Tasche_L", [(-0.43, -0.33, 1.92), (-0.14, -0.34, 1.98)]),
+                ("Naht_Tasche_R", [(0.43, -0.33, 1.92), (0.14, -0.34, 1.98)])):
+    curve(nm, pts, 0.007, M["rib"], "chest")
+HOOD = merge("CHR_Main_Hoodie", origin="CHR_Main_Hoodie_Stoff")
+
+
+# ============================================================ Haende (organisch, Finger + Daumen verschmolzen)
+for s, sd in ((-1, "L"), (1, "R")):
+    hx = s * 0.705
+    sblock(f"Handflaeche_{sd}", (0.38, 0.34, 0.30), (hx, 0.02, 1.38), M["skin"], f"hand.{sd}", e=0.6, res=(32, 20))
+    for k in range(4):
+        fx = hx + (k - 1.5) * 0.088
+        sblock(f"Finger_{sd}_{k}_a", (0.084, 0.17, 0.115), (fx, -0.17, 1.43), M["skin"], f"finger_{k}.{sd}", e=0.8, res=(20, 14))
+        sblock(f"Finger_{sd}_{k}_b", (0.084, 0.115, 0.17 - 0.008 * abs(k - 1.5)), (fx, -0.235, 1.35), M["skin"], f"finger_{k}.{sd}", e=0.8,
+               res=(20, 14))
+    sblock(f"Daumen_{sd}", (0.12, 0.20, 0.13), (hx - s * 0.185, -0.12, 1.43), M["skin"], f"thumb.{sd}", e=0.85, rot=(0, s * 0.25, 0), res=(20, 14))
+    blend_merge(f"CHR_Main_Hand_{sd}_Haut", 0.0095, smooth=(0.5, 6))
+    merge(f"CHR_Main_Hand_{sd}", origin=f"CHR_Main_Hand_{sd}_Haut")
+
+# ============================================================ Hose (Huefte + Beine verschmolzen, Falten)
+sblock("Huefte", (0.99, 0.60, 0.36), (0, 0, 1.40), M["denim"], "pelvis", e=0.55, res=(48, 24))
+sblock("Bund", (1.01, 0.62, 0.08), (0, 0, 1.53), M["denim"], "pelvis", e=0.5, res=(48, 12))
 for s, sd in ((-1, "L"), (1, "R")):
     lx = s * 0.255
-    rbox(f"Bein_{sd}", (0.46, 0.53, 1.16), (lx, 0, 0.84), M["denim"], f"leg.{sd}", bevel=0.12, seg=5, cuts=7)
-    rbox(f"Saum_{sd}", (0.50, 0.57, 0.17), (lx, 0, 0.365), M["denim"], f"shin.{sd}", bevel=0.06)
-    rbox(f"Saum_Naht_{sd}", (0.505, 0.575, 0.02), (lx, 0, 0.30), M["seam"], f"shin.{sd}", bevel=0.005, seg=1)
-    px = lx + s * 0.27
-    rbox(f"Cargo_{sd}", (0.10, 0.36, 0.42), (px, -0.02, 0.95), M["denim"], f"leg.{sd}", bevel=0.035)
-    rbox(f"Cargo_Klappe_{sd}", (0.115, 0.37, 0.13), (px + s * 0.008, -0.02, 1.15), M["denim"], f"leg.{sd}", bevel=0.03)
-    ell(f"Cargo_Knopf_{sd}", (0.026, 0.026, 0.026), (px + s * 0.07, -0.02, 1.13), M["metal"], f"leg.{sd}", seg=12, rings=8)
-    rbox(f"Seitennaht_{sd}", (0.014, 0.014, 1.0), (lx + s * 0.232, 0.18, 0.9), M["seam"], f"leg.{sd}", bevel=0.004, seg=1)
-    merge(f"CHR_Main_Pants_Leg_{sd}", origin=f"Bein_{sd}")
+    sblock(f"Bein_{sd}", (0.47, 0.54, 1.20), (lx, 0, 0.82), M["denim"], f"leg.{sd}",
+           e=0.55, deform=lambda c: Vector((c.x * (1 + 0.07 * ss(0.1, 0.6, -c.z)), c.y * (1 + 0.06 * ss(0.1, 0.6, -c.z)), c.z)), res=(40, 28))
+    px = lx + s * 0.268
+    sblock(f"Cargo_{sd}", (0.13, 0.38, 0.42), (px, -0.02, 0.95), M["denim"], f"leg.{sd}", e=0.55, res=(24, 16))
+    sblock(f"Cargo_Klappe_{sd}", (0.15, 0.39, 0.13), (px + s * 0.008, -0.02, 1.15), M["denim"], f"leg.{sd}", e=0.55, res=(24, 12))
 
-# ============================================================ Schuhe
+
+def pants_post(co, n):
+    x, y, z = co.x, co.y, co.z
+    d = 0.003 * mnoise.noise(co * 18)
+    wob = mnoise.noise(Vector((x * 2, y * 2, z * 1.5)))
+    w = ss(0.42, 0.55, z) * (1 - ss(0.75, 0.92, z))                     # Stauchung ueber dem Saum
+    d += w * 0.026 * (math.sin(z * 50 + 3 * wob) * 0.5 + 0.5)
+    w = ss(0.82, 0.95, z) * (1 - ss(1.1, 1.22, z))                      # Knie
+    d += w * 0.014 * math.sin(z * 44 + 2 * wob) * (1 if n.y < 0 else 0.4)
+    w = ss(1.12, 1.3, z) * (1 - ss(1.5, 1.62, z))                       # Schritt/Hueftfalten
+    d += w * 0.011 * math.sin((abs(x) * 1.0 + z * 0.8) * 34 + 3 * wob)
+    return d
+
+
+blend_merge("CHR_Main_Pants_Stoff", 0.02, post=pants_post, smooth=(0.55, 7))
+# Nahtfaden
+for s in (-1, 1):
+    curve(f"Naht_Cargo_{s}", [(s * 0.545, -0.2, 1.17), (s * 0.545, 0.15, 1.17)], 0.008, M["seam"], "leg.L" if s < 0 else "leg.R")
+    curve(f"Naht_Bein_{s}", [(s * 0.255 + s * 0.245, 0.22, 1.2), (s * 0.255 + s * 0.255, 0.22, 0.45)], 0.008, M["seam"], "leg.L" if s < 0 else "leg.R")
+    ell(f"Cargo_Knopf_{s}", (0.03, 0.03, 0.03), (s * (0.255 + 0.268 + 0.07), -0.02, 1.13), M["metal"], "leg.L" if s < 0 else "leg.R", seg=12, rings=8)
+merge("CHR_Main_Pants", origin="CHR_Main_Pants_Stoff")
+
+# ============================================================ Schuhe (organisches Obermaterial + Sohle)
 for s, sd in ((-1, "L"), (1, "R")):
     fx = s * 0.255
-    rbox(f"Sohle_{sd}", (0.56, 1.06, 0.11), (fx, -0.16, 0.055), M["sole"], f"foot.{sd}", bevel=0.045)
-    rbox(f"Obermaterial_{sd}", (0.52, 0.98, 0.24), (fx, -0.15, 0.22), M["shoe"], f"foot.{sd}", bevel=0.11, seg=5)
-    ell(f"Kappe_{sd}", (0.26, 0.27, 0.17), (fx, -0.50, 0.21), M["shoe"], f"foot.{sd}")
-    rbox(f"Kragen_{sd}", (0.54, 0.30, 0.10), (fx, 0.22, 0.35), M["shoe"], f"foot.{sd}", bevel=0.04)
-    rbox(f"Zunge_{sd}", (0.30, 0.08, 0.24), (fx, -0.25, 0.37), M["shoe"], f"foot.{sd}", bevel=0.03, rot=(-0.45, 0, 0))
+    sblock(f"Schuh_Ober_{sd}", (0.52, 0.98, 0.28), (fx, -0.15, 0.23), M["shoe"], f"foot.{sd}", e=0.6, res=(36, 22))
+    sblock(f"Schuh_Kappe_{sd}", (0.50, 0.46, 0.30), (fx, -0.52, 0.2), M["shoe"], f"foot.{sd}", e=0.85, res=(32, 20))
+    sblock(f"Schuh_Kragen_{sd}", (0.56, 0.34, 0.14), (fx, 0.2, 0.36), M["shoe"], f"foot.{sd}", e=0.65, res=(28, 16))
+    sblock(f"Schuh_Zunge_{sd}", (0.32, 0.12, 0.28), (fx, -0.24, 0.40), M["shoe"], f"foot.{sd}", e=0.6, rot=(-0.5, 0, 0), res=(20, 14))
+    blend_merge(f"CHR_Main_Shoe_{sd}_Ober", 0.013, smooth=(0.5, 6))
+    sblock(f"Sohle_{sd}", (0.58, 1.08, 0.12), (fx, -0.16, 0.06), M["sole"], f"foot.{sd}", e=0.38, res=(40, 16))
     for k in range(3):
-        cyl(f"Senkel_{sd}_{k}", 0.02, 0.34, (fx, -0.33 - k * 0.1, 0.36 - k * 0.025), M["cord"], f"foot.{sd}", rot=(0, math.pi / 2, 0), verts=8)
-    rbox(f"Schuhnaht_{sd}", (0.53, 0.015, 0.025), (fx, -0.58, 0.17), M["sole"], f"foot.{sd}", bevel=0.005, seg=1)
-    merge(f"CHR_Main_Shoe_{sd}", origin=f"Sohle_{sd}")
+        curve(f"Senkel_{sd}_{k}", [(fx - 0.17, -0.32 - k * 0.1, 0.38 - k * 0.03), (fx, -0.30 - k * 0.1, 0.405 - k * 0.03), (fx + 0.17, -0.32 - k * 0.1, 0.38 - k * 0.03)],
+              0.016, M["cord"], f"foot.{sd}")
+    merge(f"CHR_Main_Shoe_{sd}", origin=f"CHR_Main_Shoe_{sd}_Ober")
 
-# ============================================================ Rucksack
-rbox("Hauptfach", (0.88, 0.42, 1.12), (0, 0.55, 2.0), M["nylon"], "chest", bevel=0.11, seg=4)
-rbox("Frontfach", (0.70, 0.14, 0.55), (0, 0.80, 1.72), M["nylon"], "chest", bevel=0.05)
-rbox("Klappe", (0.82, 0.15, 0.32), (0, 0.79, 2.28), M["nylon"], "chest", bevel=0.05)
-rbox("Griff", (0.26, 0.05, 0.05), (0, 0.55, 2.60), M["nylon"], "chest", bevel=0.015)
+# ============================================================ Rucksack (weich gepolstert)
+sblock("Hauptfach", (0.88, 0.44, 1.12), (0, 0.55, 2.0), M["nylon"], "chest", e=0.45, res=(40, 26))
+sblock("Frontfach", (0.70, 0.16, 0.55), (0, 0.80, 1.72), M["nylon"], "chest", e=0.5, res=(28, 18))
+sblock("Klappe", (0.82, 0.17, 0.34), (0, 0.79, 2.28), M["nylon"], "chest", e=0.5, res=(28, 16))
+sblock("Griff", (0.28, 0.06, 0.06), (0, 0.55, 2.60), M["nylon"], "chest", e=0.8, res=(16, 10))
 for s in (-1, 1):
-    rbox(f"Seitentasche_{s}", (0.15, 0.30, 0.55), (s * 0.52, 0.57, 1.68), M["nylon"], "chest", bevel=0.05)
-    rbox(f"Schnalle_{s}", (0.10, 0.04, 0.14), (s * 0.2, 0.885, 2.14), M["metal"], "chest", bevel=0.012, seg=2)
-    rbox(f"Gurt_vorn_{s}", (0.10, 0.025, 0.92), (s * 0.33, -0.328, 2.12), M["nylon"], "chest", bevel=0.012)
-    rbox(f"Gurt_Schulter_{s}", (0.10, 0.66, 0.06), (s * 0.33, 0.0, 2.61), M["nylon"], "chest", bevel=0.02)
-    rbox(f"Gurt_Schnalle_{s}", (0.12, 0.05, 0.09), (s * 0.33, -0.345, 1.72), M["metal"], "chest", bevel=0.015, seg=2)
-    rbox(f"Gurt_hinten_{s}", (0.10, 0.025, 0.7), (s * 0.33, 0.34, 2.2), M["nylon"], "chest", bevel=0.012)
-merge("CHR_Main_Backpack", origin="Hauptfach")
+    sblock(f"Seitentasche_{s}", (0.17, 0.32, 0.55), (s * 0.52, 0.57, 1.68), M["nylon"], "chest", e=0.55, res=(24, 16))
+    sblock(f"Gurt_vorn_{s}", (0.10, 0.035, 0.92), (s * 0.33, -0.326, 2.12), M["nylon"], "chest", e=0.4, res=(12, 24))
+    sblock(f"Gurt_Schulter_{s}", (0.10, 0.68, 0.075), (s * 0.33, 0.0, 2.61), M["nylon"], "chest", e=0.5, res=(12, 24))
+    sblock(f"Gurt_hinten_{s}", (0.10, 0.035, 0.7), (s * 0.33, 0.34, 2.2), M["nylon"], "chest", e=0.4, res=(12, 20))
+blend_merge("CHR_Main_Backpack_Stoff", 0.02, smooth=(0.5, 5))
+for s in (-1, 1):
+    sblock(f"Schnalle_{s}", (0.11, 0.05, 0.14), (s * 0.2, 0.885, 2.14), M["metal"], "chest", e=0.5, res=(16, 12))
+    sblock(f"Gurt_Schnalle_{s}", (0.12, 0.05, 0.09), (s * 0.33, -0.348, 1.72), M["metal"], "chest", e=0.5, res=(16, 12))
+merge("CHR_Main_Backpack", origin="CHR_Main_Backpack_Stoff")
 
 # ============================================================ Speichern
 bpy.context.scene.unit_settings.system = "METRIC"
 bpy.ops.object.select_all(action="DESELECT")
-tris = sum(len(o.data.polygons) for o in COL.objects)
-print("OBJECTS", len(COL.objects), "FACES", tris)
+print("OBJECTS", len(COL.objects), "FACES", sum(len(o.data.polygons) for o in COL.objects))
 for o in sorted(COL.objects, key=lambda x: x.name):
-    print("  ", o.name, len(o.data.vertices))
+    print("  ", o.name, len(o.data.vertices), [g.name for g in o.vertex_groups][:6])
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
 print("SAVED", OUT)
