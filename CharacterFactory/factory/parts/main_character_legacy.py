@@ -47,7 +47,8 @@ def head_def(co):
     ez, mz_ = 0.0185, -0.157
     if front > 0:
         d = 0.0
-        d += 0.070 * gauss(abs(x) - 0.30, z - (-0.10), 0.20)            # Wangen (nach vorn)
+        d += 0.060 * gauss(abs(x) - 0.31, z - (-0.12), 0.20)            # Wangen (nach vorn)
+        d -= 0.022 * gauss(abs(x) - 0.335, z - (-0.150), 0.05)          # Gruebchen an den Mundwinkeln
         d += 0.040 * gauss(x, z - 0.205, 0.40) * ss(0.12, 0.2, 0.5 - abs(x))  # Brauenwulst
         d -= 0.020 * gauss(abs(x) - 0.233, z - ez, 0.12)               # Augenhoehlen
         d += 0.040 * gauss(x, z - (-0.46), 0.14)                        # Kinn
@@ -72,14 +73,14 @@ sblock("Nase_Spitze", (0.15, 0.17, 0.12), (0, FY - 0.085, HZ - 0.085), M["skin"]
 for s_ in (-1, 1):
     sblock(f"Nase_Fluegel_{s_}", (0.10, 0.13, 0.10), (s_ * 0.088, FY - 0.055, HZ - 0.090), M["skin"], "head", e=0.95, res=(16, 12))
 curve("Lippe_oben", [(-0.290, FY - 0.012, MZ_C + 0.008), (0, FY - 0.020, MZ_C + 0.012), (0.290, FY - 0.012, MZ_C + 0.008)], 0.034, M["skin"], "head")
-curve("Lippe_unten", [(-0.295, FY - 0.010, MZ_C - 0.004), (-0.14, FY - 0.016, MZ_C - 0.170), (0.14, FY - 0.016, MZ_C - 0.170), (0.295, FY - 0.010, MZ_C - 0.004)], 0.037, M["skin"], "head")
+curve("Lippe_unten", [(-0.295, FY - 0.010, MZ_C - 0.004), (-0.14, FY - 0.016, MZ_C - 0.170), (0.14, FY - 0.016, MZ_C - 0.170), (0.295, FY - 0.010, MZ_C - 0.004)], 0.040, M["skin"], "head")
 sblock("Hals", (0.42, 0.40, 0.40), (0, 0.01, 2.66), M["skin"], "neck", e=0.7, res=(32, 20))
 SHELL_HEAD = blend_merge("CHR_Main_Head_Haut", 0.013, smooth=(0.5, 6))
 bpy.data.objects.remove(CUTTER)
 
 rng = random.Random(11)
 n_fr = 0
-while n_fr < 40:
+while n_fr < 0:
     if n_fr < 32:
         s = rng.choice((-1, 1))
         x, z = s * rng.uniform(0.13, 0.235), rng.uniform(-0.125, -0.07)
@@ -106,7 +107,7 @@ for s, sd in ((-1, "L"), (1, "R")):
     # Referenz-Auge: grosses weisses Oval, kleinere Iris, dicke dunkle Oberlid-Linie (keine Haut-Lider)
     yc = FY - 0.042
     ell(f"Augapfel_{sd}", (0.135, 0.060, 0.108), (ex, yc, ez), M["sclera"], f"eye.{sd}")
-    ix = ex - s * 0.012
+    ix = ex - s * 0.012 + 0.018
     ell(f"Iris_{sd}", (0.066, 0.012, 0.074), (ix, yc - 0.0525, ez - 0.004), M["iris"], f"eye.{sd}")
     ell(f"Iris_Ring_{sd}", (0.071, 0.011, 0.079), (ix, yc - 0.0505, ez - 0.004), M["lash"], f"eye.{sd}")
     ell(f"Pupille_{sd}", (0.032, 0.010, 0.036), (ix, yc - 0.0625, ez - 0.004), M["pupil"], f"eye.{sd}")
@@ -123,8 +124,8 @@ for s, sd in ((-1, "L"), (1, "R")):
     if s < 0:
         pts = [(bx - 0.15, by - 0.02, bz - 0.012), (bx - 0.06, by - 0.03, bz + 0.030), (bx + 0.06, by - 0.03, bz + 0.018), (bx + 0.15, by - 0.02, bz - 0.026)]
     ink = 0 if s > 0 else 3                                   # innere Seite der Braue: tiefer, aussen hoeher (entschlossener Blick)
-    pts[ink] = (pts[ink][0], pts[ink][1], pts[ink][2] - 0.035)
-    pts[3 - ink] = (pts[3 - ink][0], pts[3 - ink][1], pts[3 - ink][2] + 0.030)
+    pts[ink] = (pts[ink][0], pts[ink][1], pts[ink][2] - 0.055)
+    pts[3 - ink] = (pts[3 - ink][0], pts[3 - ink][1], pts[3 - ink][2] + 0.040)
     cu = curve(f"Braue_{sd}", pts, 0.050, M["brow"], f"brow.{sd}")
     cu.data.taper_object = btaper
     merge(f"CHR_Main_Brow_{sd}")

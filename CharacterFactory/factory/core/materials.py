@@ -139,7 +139,7 @@ def fabric(m, kind, scale, strength, dist=0.003):
 def create_materials():
     """Erzeugt alle MAT_* und gibt das Dict M zurueck."""
     M = {}
-    M["skin"] = mat("MAT_Skin", (0.93, 0.58, 0.40), 0.6, bump=("noise", 520, 0.16, 0.003), rvar=(0.58, 0.80, 7.0), Subsurface_Weight=0.35, Subsurface_Scale=0.14, Specular_IOR_Level=0.18)
+    M["skin"] = mat("MAT_Skin", (0.93, 0.56, 0.38), 0.68, bump=("noise", 520, 0.16, 0.003), rvar=(0.58, 0.80, 7.0), Subsurface_Weight=0.5, Subsurface_Scale=0.20, Specular_IOR_Level=0.12)
     M["skin"].node_tree.nodes["Principled BSDF"].inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
     M["freckle"] = mat("MAT_Freckles", (0.86, 0.40, 0.24), 0.7)
     M["hoodie"] = mat("MAT_Hoodie_Red", (0.50, 0.010, 0.026), 0.9, bump=("noise", 330, 0.22, 0.006), rvar=(0.82, 0.97, 5.0), Sheen_Weight=0.08, Specular_IOR_Level=0.2)

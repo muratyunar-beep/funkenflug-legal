@@ -72,16 +72,13 @@ def loft_lock(name, pts, W, T, pointed=False):
         a = a.normalized() if a.length > 1e-4 else Vector((1, 0, 0))
         bn = a.cross(tg).normalized()
         flare = 1.0 + 0.45 * (1.0 - ss(0.0, 0.25, s))                       # breiter Ansatz -> geht ins Grundvolumen ueber
-        if pointed:
-            prof = (1.0 - s ** 1.35) ** 1.25 * (0.7 + 0.3 * ss(0.0, 0.2, s))
-        else:
-            prof = (1.0 - s ** 1.9) ** 0.95 * (0.7 + 0.3 * ss(0.0, 0.2, s))          # feinere Spitze
-        prof *= flare * (1.0 + 0.13 * math.sin(s * 6.0 + ph0) + 0.07 * math.sin(s * 11.0 + ph1)) * (0.97 if k < n - 1 else 0.0)
+        prof = (1.0 - s ** 2.3) ** (0.62 if pointed else 0.5) * (0.78 + 0.22 * ss(0.0, 0.22, s))      # breites Band, weich auslaufende Spitze
+        prof *= flare * (1.0 + 0.10 * math.sin(s * 5.0 + ph0) + 0.05 * math.sin(s * 9.0 + ph1)) * (0.97 if k < n - 1 else 0.0)
         ring = []
         for j in range(seg):
             an = 2 * math.pi * j / seg
             gr = 1.0 + 0.075 * math.cos(4 * an + ph0) * ss(0.08, 0.35, s)            # Haarfurchen entlang der Straehne
-            ring.append(bm.verts.new(p + a * (math.cos(an) * W * prof * gr) + bn * (math.sin(an) * T * prof * gr * (1.0 if math.sin(an) > 0 else 0.7))))
+            ring.append(bm.verts.new(p + a * (math.cos(an) * W * prof * gr) + bn * (math.sin(an) * T * prof * gr * (1.0 if math.sin(an) > 0 else 0.7) - 0.22 * W * prof * math.cos(an) ** 2)))
         rings.append(ring)
     apex = bm.verts.new(pts[-1] + (pts[-1] - pts[-2]).normalized() * 0.03)
     for k in range(len(rings) - 1):
@@ -196,7 +193,15 @@ for i in range(9):
 
 
 for i in range(22):                                   # Deckschicht: dicke, kurze Buescheln, damit die Kappe nicht sichtbar ist (Volumen wie in der Referenz)
-    LOCKS.append((_sr.uniform(0.25, 1.05), -95 + i * (360.0 / 22) + _sr.uniform(-8, 8), _sr.uniform(-35, 35), _sr.uniform(0.34, 0.55), 0.14, _sr.uniform(0.2, 0.4), _sr.uniform(-0.3, 0.3), _sr.uniform(0.13, 0.19), True))
+    LOCKS.append((_sr.uniform(0.25, 1.05), -95 + i * (360.0 / 22) + _sr.uniform(-8, 8), _sr.uniform(-25, 25), _sr.uniform(0.60, 0.95), 0.07, _sr.uniform(0.20, 0.35), _sr.uniform(-0.35, 0.35), _sr.uniform(0.12, 0.17), True))
+
+
+for i in range(26):                                   # untere Lage: Seiten/Nacken mit fliessenden Buescheln bedecken (keine sichtbare Kappe)
+    LOCKS.append((_sr.uniform(0.95, 1.40), -35 + i * (270.0 / 26) + _sr.uniform(-6, 6), _sr.uniform(-12, 12), _sr.uniform(0.45, 0.72), 0.05, _sr.uniform(0.12, 0.28), _sr.uniform(-0.25, 0.25), _sr.uniform(0.11, 0.16), True))
+
+
+for i in range(16):                                   # Nacken: unterste Lage
+    LOCKS.append((_sr.uniform(1.30, 1.62), 15 + i * (165.0 / 16) + _sr.uniform(-5, 5), _sr.uniform(-8, 8), _sr.uniform(0.35, 0.55), 0.04, _sr.uniform(0.08, 0.2), _sr.uniform(-0.2, 0.2), _sr.uniform(0.12, 0.17), True))
 
 
 def _mx(pts):
@@ -218,10 +223,8 @@ HAND = [
     ([(-0.05, 0.22, 0.92), (-0.04, 0.26, 1.08), (-0.10, 0.28, 1.20), (-0.20, 0.30, 1.28)], 0.14, 0.70),
     ([(0.15, 0.20, 0.92), (0.22, 0.24, 1.06), (0.30, 0.26, 1.16), (0.40, 0.27, 1.20)], 0.13, 0.70),
     # Seiten: nach aussen geflippte Spitzen ueber den Ohren
-    ([(-0.50, 0.02, 0.62), (-0.66, 0.02, 0.62), (-0.80, 0.02, 0.72), (-0.93, 0.02, 0.86)], 0.10, 0.65),
-    ([(0.50, 0.02, 0.62), (0.66, 0.02, 0.62), (0.80, 0.02, 0.72), (0.93, 0.02, 0.86)], 0.10, 0.65),
-    ([(-0.45, 0.10, 0.84), (-0.62, 0.10, 0.94), (-0.76, 0.10, 1.06), (-0.88, 0.10, 1.20)], 0.11, 0.65),
-    ([(0.45, 0.10, 0.84), (0.62, 0.10, 0.94), (0.76, 0.10, 1.06), (0.88, 0.10, 1.20)], 0.11, 0.65),
+    ([(-0.50, 0.02, 0.60), (-0.64, 0.02, 0.56), (-0.76, 0.02, 0.58), (-0.86, 0.02, 0.68)], 0.13, 0.65),
+    ([(0.50, 0.02, 0.60), (0.64, 0.02, 0.56), (0.76, 0.02, 0.58), (0.86, 0.02, 0.68)], 0.13, 0.65),
     # Koteletten-Spitzen
     ([(-0.54, 0.08, 0.42), (-0.62, 0.08, 0.28), (-0.62, 0.08, 0.12), (-0.58, 0.08, -0.02)], 0.085, 0.65),
     ([(0.54, 0.08, 0.42), (0.62, 0.08, 0.28), (0.62, 0.08, 0.12), (0.58, 0.08, -0.02)], 0.085, 0.65),
@@ -250,7 +253,7 @@ def build():
         jr = random.Random(5)
     for j, (cp, Wc, Tc) in enumerate(HAND):
         pts = [Vector((p.x, p.y, HZ + p.z)) for p in _crom(cp)]
-        loft_lock(f"Buescheln_{j}", pts, Wc * 1.45, Wc * 1.45 * Tc * 0.8, True)
+        loft_lock(f"Buescheln_{j}", pts, Wc * 1.45, Wc * 1.45 * 0.40, True)
     for i, (th, ph, psi, L, lift, flick, curl, W, pointed) in enumerate(LOCKS):
         L, W, psi = L * jr.uniform(0.9, 1.12), W * jr.uniform(0.85, 1.2), psi + jr.uniform(-12, 12)
         crown = th < 0.9 and not SPIKY
@@ -263,7 +266,7 @@ def build():
             W = W * 1.25                             # Seiten/Hinterkopf: nicht ueber die Ohren/den Nacken haengen
             L = L * 0.72
         pts = spine(th, math.radians(ph), math.radians(psi), L * (1.0 if SPIKY else 0.9), lift, flick, curl * 0.45)
-        loft_lock(f"Straehne_{i}", pts, W * 1.3, W * 1.3 * (0.50 if BLADE else 0.60) * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
+        loft_lock(f"Straehne_{i}", pts, W * 1.3, W * 1.3 * 0.40 * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
     fl = random.Random(21)                                           # einzelne abstehende Haare (Flyaways)
     for i in range(0):
         th_, ph_ = fl.uniform(0.15, 0.95), fl.uniform(-70, 250)

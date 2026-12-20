@@ -92,15 +92,24 @@ def build_face_details(M, L, only_freckles=False):
     if not only_freckles:
         merge("CHR_Main_TeethLines")
 
-    # --- zusaetzliche Sommersprossen (Wangen, Nasenruecken, unter den Augen)
+    # --- Sommersprossen: per Raycast auf die echte Kopfoberflaeche gesetzt (Wangen unter den Augen + Nasenruecken), flach, rotbraun
+    from mathutils import Vector as V
     fr = random.Random(909)
-    n = 0
-    while n < 70:
+    inv = head.matrix_world.inverted()
+    n = tries = 0
+    while n < 150 and tries < 4000:
+        tries += 1
         sx = fr.choice((-1, 1))
-        x, z = sx * fr.uniform(0.04, 0.235), fr.uniform(-0.125, -0.025)
-        if abs(x) < 0.07 and z < -0.06:
+        if fr.random() < 0.18:                                  # Nasenruecken
+            x, z = fr.uniform(-0.06, 0.06), fr.uniform(-0.08, 0.01)
+        else:                                                   # Wangen
+            x, z = sx * fr.uniform(0.09, 0.255), fr.uniform(-0.145, -0.035)
+        wx, wz = x * 1.75, HZ + z * 1.85
+        origin = inv @ V((wx, FY - 0.6, wz))
+        hit, loc, nor, _ = head.ray_cast(origin, V((0, 1, 0)))
+        if not hit:
             continue
-        size = fr.uniform(0.0024, 0.0042)
-        ell(f"Sommersprosse2_{n}", A(size, size * 0.6, size * 0.95), P(x, -0.2623, z), M["freckle"], "head", seg=8, rings=6)
+        r = fr.uniform(0.0030, 0.0062)
+        o = ell(f"Sommersprosse2_{n}", (r, r * 0.35, r * 0.95), tuple(head.matrix_world @ loc - V((0, 0.0004, 0))), M["freckle"], "head", seg=8, rings=6)
         n += 1
     merge("CHR_Main_Freckles2")
