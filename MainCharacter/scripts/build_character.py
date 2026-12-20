@@ -370,15 +370,32 @@ def A(x, y, z):
 
 
 # ============================================================ Kopf (weicher Block, Hals/Nase/Ohren verschmolzen)
+def gauss(dx, dz, r):
+    return math.exp(-(dx * dx + dz * dz) / (2 * r * r))
+
+
 def head_def(co):
-    z = co.z
-    low = 1.0 - ss(-0.5, 0.05, z)  # 1 am Kinn
-    s = 1.0 - 0.10 * low
-    return Vector((co.x * s, co.y * (1.0 - 0.05 * low), z))
+    x, y, z = co.x, co.y, co.z
+    low = 1.0 - ss(-0.5, 0.05, z)                      # 1 am Kinn
+    sx = 1.0 - 0.14 * low                               # Kiefer verjuengt sich
+    sy = 1.0 - 0.06 * low
+    x, y = x * sx, y * sy
+    front = ss(-0.05, -0.30, y)                         # nur Gesichtsseite
+    ez, mz_ = 0.0185, -0.157
+    if front > 0:
+        d = 0.0
+        d += 0.055 * gauss(abs(x) - 0.30, z - (-0.10), 0.17)            # Wangen (nach vorn)
+        d += 0.040 * gauss(x, z - 0.205, 0.40) * ss(0.12, 0.2, 0.5 - abs(x))  # Brauenwulst
+        d -= 0.020 * gauss(abs(x) - 0.233, z - ez, 0.12)               # Augenhoehlen
+        d += 0.040 * gauss(x, z - (-0.46), 0.14)                        # Kinn
+        d += 0.030 * gauss(x, z - 0.06, 0.07)                           # Nasenwurzel
+        d -= 0.050 * ss(0.30, 0.5, z)                                   # Stirn rundet nach hinten
+        y -= d * front
+    return Vector((x, y, z))
 
 
 MZ_C = HZ + (-0.115 + 0.03) * F           # Oberkante der Mundoeffnung
-KOPF = sblock("Kopf", (HW, HD, HH), (0, 0, HZ), M["skin"], "head", e=0.47, deform=head_def, res=(72, 44))
+KOPF = sblock("Kopf", (HW, HD, HH), (0, 0, HZ), M["skin"], "head", e=0.56, deform=head_def, res=(96, 60))
 CUTTER = half_ell("Mund_Schnitt", (0.255, 0.16, 0.172), (0, FY - 0.01, MZ_C), M["skin"], "head", keep="lower", fill=True)
 CUR.remove(CUTTER)
 bm_ = KOPF.modifiers.new("MundSchnitt", "BOOLEAN")
@@ -387,9 +404,14 @@ bm_.object = CUTTER
 bm_.solver = "EXACT"
 for s in (-1, 1):
     sblock(f"Ohr_{s}", (0.10, 0.15, 0.22), (s * (HW / 2 - 0.005), 0.04, HZ - 0.04), M["skin"], "head", e=0.8, res=(24, 16))
-sblock("Nase", A(0.058, 0.075, 0.062), P(0, -0.252, -0.03), M["skin"], "head", e=0.85, res=(24, 16))
-sblock("Hals", (0.36, 0.36, 0.34), (0, 0.0, 2.64), M["skin"], "neck", e=0.6, res=(32, 20))
-blend_merge("CHR_Main_Head_Haut", 0.014, smooth=(0.6, 12))
+sblock("Nase_Ruecken", (0.11, 0.17, 0.27), (0, FY - 0.005, HZ - 0.02), M["skin"], "head", e=0.8, res=(24, 16))
+sblock("Nase_Spitze", (0.17, 0.17, 0.15), (0, FY - 0.075, HZ - 0.115), M["skin"], "head", e=0.95, res=(24, 16))
+for s_ in (-1, 1):
+    sblock(f"Nase_Fluegel_{s_}", (0.095, 0.11, 0.10), (s_ * 0.085, FY - 0.035, HZ - 0.125), M["skin"], "head", e=0.95, res=(16, 12))
+curve("Lippe_oben", [(-0.245, FY - 0.012, MZ_C + 0.008), (0, FY - 0.020, MZ_C + 0.012), (0.245, FY - 0.012, MZ_C + 0.008)], 0.030, M["skin"], "head")
+curve("Lippe_unten", [(-0.250, FY - 0.010, MZ_C - 0.004), (-0.12, FY - 0.016, MZ_C - 0.150), (0.12, FY - 0.016, MZ_C - 0.150), (0.250, FY - 0.010, MZ_C - 0.004)], 0.032, M["skin"], "head")
+sblock("Hals", (0.42, 0.40, 0.40), (0, 0.01, 2.66), M["skin"], "neck", e=0.7, res=(32, 20))
+blend_merge("CHR_Main_Head_Haut", 0.013, smooth=(0.6, 14))
 bpy.data.objects.remove(CUTTER)
 
 rng = random.Random(11)
@@ -463,63 +485,50 @@ sblock("Haar_Basis_Hinten", (1.12, 0.70, 0.80), (0, 0.27, HZ + 0.12), M["hair"],
 for s in (-1, 1):
     sblock(f"Haar_Basis_Seite_{s}", (0.34, 0.66, 0.50), (s * 0.50, 0.06, HZ + 0.30), M["hair"], "head", e=0.8, res=(24, 16))
 
-# --- flache, geschwungene Haarstraehnen (Baender), NICHT verschmolzen -> klar definierte Strähnen
-taper_cu = bpy.data.curves.new("taper", "CURVE")
-sp = taper_cu.splines.new("POLY")
-sp.points.add(4)
-for p, c in zip(sp.points, [(0, 0.8, 0, 1), (0.2, 1.0, 0, 1), (0.6, 0.85, 0, 1), (0.88, 0.45, 0, 1), (1, 0.08, 0, 1)]):
-    p.co = c
-taper = bpy.data.objects.new("taper", taper_cu)
-bpy.context.scene.collection.objects.link(taper)
-prof_cu = bpy.data.curves.new("profil", "CURVE")
-prof_cu.dimensions = "2D"
-ps = prof_cu.splines.new("BEZIER")
-ps.bezier_points.add(3)
-for bp, c in zip(ps.bezier_points, [(1.0, 0, 0), (0, 0.38, 0), (-1.0, 0, 0), (0, -0.38, 0)]):
-    bp.co = c
-    bp.handle_left_type = bp.handle_right_type = "AUTO"
-ps.use_cyclic_u = True
-prof = bpy.data.objects.new("profil", prof_cu)
-bpy.context.scene.collection.objects.link(prof)
-SI = [0]
+# --- grosse, dicke Haarbueschel (runde Querschnitte, weiche Spitzen) -> per Remesh zu zusammenhaengenden Volumen
+def mk_taper(name, pts):
+    cu_ = bpy.data.curves.new(name, "CURVE")
+    sp_ = cu_.splines.new("POLY")
+    sp_.points.add(len(pts) - 1)
+    for p_, c_ in zip(sp_.points, pts):
+        p_.co = (c_[0], c_[1], 0, 1)
+    o_ = bpy.data.objects.new(name, cu_)
+    bpy.context.scene.collection.objects.link(o_)
+    return o_
+
+
+taper_soft = mk_taper("taper_soft", [(0, 0.9), (0.3, 1.0), (0.65, 0.9), (0.9, 0.62), (1, 0.38)])
+taper_pt = mk_taper("taper_pt", [(0, 0.9), (0.3, 1.0), (0.65, 0.7), (0.9, 0.3), (1, 0.08)])
 UP = Vector((0, 0, 1))
 TOP_MAX = 4.32
 
 
-def ribbon(root, d, L, w, bend, front_ok=False):
-    yaw = hrng.uniform(-0.55, 0.55)
-    d = Vector((d.x * math.cos(yaw) - d.y * math.sin(yaw), d.x * math.sin(yaw) + d.y * math.cos(yaw), d.z)).normalized()
-    tilt0 = hrng.uniform(-1.3, 1.3)
-    # Silhouette begrenzen: Breite, Tiefe, Hoehe (Kopf inkl. Haare ~1.25 hoch, ~1.35 breit)
+def lobe(root, d, L, r, bend, pointed=False, front_ok=False):
+    d = d.normalized()
+    ztop = hrng.uniform(3.9, TOP_MAX)
     f = 1.0
-    ztop = hrng.uniform(3.85, TOP_MAX)
-    for _ in range(20):
+    for _ in range(24):
         tip = root + (d * L + bend) * f
-        ok = (abs(tip.x) <= 0.98 and tip.z <= ztop and tip.z >= HZ - 0.30 and tip.y <= 0.80
-              and tip.y >= (FY - 0.28 if front_ok else FY + 0.02))
-        if ok:
+        if (abs(tip.x) <= 0.98 and tip.z <= ztop and tip.z >= HZ - 0.30 and tip.y <= 0.82
+                and tip.y >= (FY - 0.30 if front_ok else FY + 0.02)):
             break
-        f *= 0.9
+        f *= 0.92
     L, bend = L * f, bend * f
-    pts = [root - d * 0.15, root + d * L * 0.35 + bend * 0.2, root + d * L * 0.7 + bend * 0.65, root + d * L + bend]
-    cu = bpy.data.curves.new("hr", "CURVE")
+    pts = [root - d * 0.2, root + d * L * 0.35 + bend * 0.2, root + d * L * 0.7 + bend * 0.65, root + d * L + bend]
+    cu = bpy.data.curves.new("hl", "CURVE")
     cu.dimensions = "3D"
-    cu.bevel_mode = "OBJECT"
-    cu.bevel_object = prof
-    cu.taper_object = taper
+    cu.bevel_depth = r
+    cu.bevel_resolution = 6
+    cu.taper_object = taper_pt if pointed else taper_soft
     cu.taper_radius_mode = "MULTIPLY"
-    cu.twist_mode = "MINIMUM"
     cu.use_fill_caps = True
-    cu.resolution_u = 12
+    cu.resolution_u = 14
     spl = cu.splines.new("BEZIER")
     spl.bezier_points.add(3)
     for bp, p in zip(spl.bezier_points, pts):
         bp.co = p
-        bp.radius = w
-        bp.tilt = tilt0 + hrng.uniform(-0.5, 0.5)
         bp.handle_left_type = bp.handle_right_type = "AUTO"
-    SI[0] += 1
-    o = bpy.data.objects.new(f"hr{SI[0]}", cu)
+    o = bpy.data.objects.new("hl", cu)
     bpy.context.scene.collection.objects.link(o)
     finish(o, M["hair"], "head", smooth=False)
 
@@ -529,70 +538,48 @@ def surf(t, ph):
     return n, HC + Vector((HAX[0] * n.x, HAX[1] * n.y, HAX[2] * n.z))
 
 
-def flow_dir(n, root):
-    sx = math.copysign(min(1.0, abs(root.x) / 0.28), root.x) if abs(root.x) > 1e-3 else 0.0
-    d = n * 0.75 + Vector((sx * 0.6, -0.12 if n.y < 0 else 0.1, 0.40))
-    d.z = min(d.z, 0.6 * d.length)
-    return d
-
-
 def sidebend(d, amt):
     side = d.normalized().cross(UP)
     side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
     return side * amt + UP * abs(amt) * hrng.uniform(0.0, 0.5)
 
 
-# Oberseite: grosse ueberlappende Straehnen mit Schwung, unterschiedlich lang
-for _ in range(30):
-    t = hrng.uniform(0.05, 1.0)
-    n, root = surf(t, hrng.uniform(0, 2 * math.pi))
-    if n.y < -0.35:
-        continue
-    d = flow_dir(n, root)
-    d.z = min(d.z * 1.5, 0.9 * d.length)
-    L = hrng.uniform(0.45, 0.98)
-    ribbon(root, d, L, hrng.uniform(0.15, 0.23), sidebend(d, hrng.choice((-1, 1)) * L * hrng.uniform(0.28, 0.5)))
-# Ring (Seiten/hinten): kuerzere, nach unten/aussen fallende Straehnen
-for _ in range(12):
-    t = hrng.uniform(0.95, 1.5)
-    n, root = surf(t, hrng.uniform(0, 2 * math.pi))
+# Krone: grosse Bueschel, unterschiedlich gross/lang, ungleichmaessig verteilt
+crown = [(-0.30, 0.00), (0.25, -0.05), (-0.05, 0.22), (0.38, 0.18), (-0.40, 0.20), (0.05, -0.28), (0.12, 0.38), (-0.22, -0.22), (0.45, -0.10), (-0.12, -0.05), (0.30, 0.34), (-0.46, -0.08), (0.0, 0.05), (0.18, -0.30)]
+for (cx, cy) in crown:
+    root = Vector((cx, HC.y + cy, HC.z + 0.30 + hrng.uniform(-0.04, 0.04)))
+    d = Vector((cx * 1.6 + hrng.uniform(-.25, .25), cy * 1.0 + hrng.uniform(-.3, .1), hrng.uniform(0.7, 1.0)))
+    L = hrng.uniform(0.45, 0.8)
+    lobe(root, d, L, hrng.uniform(0.15, 0.22), sidebend(d, hrng.choice((-1, 1)) * L * hrng.uniform(0.25, 0.45)))
+# Stirnpartie: breite, seitlich in die Stirn gekaemmte Bueschel
+for x, side_ in ((-0.38, -1), (-0.05, 1), (0.30, 1), (0.52, 1), (-0.52, -1)):
+    root = Vector((x, FY + 0.05, HZ + 0.40 + hrng.uniform(-0.03, 0.03)))
+    d = Vector((side_ * hrng.uniform(0.5, 0.9), -0.65, 0.55))
+    L = hrng.uniform(0.4, 0.6)
+    lobe(root, d, L, hrng.uniform(0.10, 0.14), sidebend(d, side_ * L * 0.3), front_ok=True)
+# Seiten und Hinterkopf: ruhigere, tiefer fallende Bueschel
+for k in range(7):
+    ph = hrng.uniform(0.2, 2 * math.pi - 0.2)
+    n, root = surf(hrng.uniform(1.0, 1.4), ph)
     if n.y < 0.0:
         continue
-    d = n + Vector((0, 0.15, -0.1 + hrng.uniform(-0.2, 0.2)))
-    L = hrng.uniform(0.34, 0.55)
-    ribbon(root, d, L, hrng.uniform(0.11, 0.16), sidebend(d, hrng.choice((-1, 1)) * L * 0.3))
-# Pony: in die Stirn gekaemmte Straehnen
-for i in range(8):
-    x = -0.46 + i * (0.92 / 7)
-    root = Vector((x, FY + 0.01, HZ + 0.37 + hrng.uniform(-0.02, 0.03)))
-    d = Vector((x * 1.4 + hrng.uniform(-.15, .15), -0.6, 0.55 + hrng.uniform(0, .3)))
-    L = hrng.uniform(0.32, 0.55)
-    ribbon(root, d, L, hrng.uniform(0.12, 0.17), sidebend(d, (1 if x > 0 else -1) * L * 0.3), front_ok=True)
-# Hinterkopf
-for _ in range(7):
-    root = Vector((hrng.uniform(-0.45, 0.45), hrng.uniform(0.36, 0.6), HZ + hrng.uniform(-0.2, 0.35)))
-    d = Vector((hrng.uniform(-.4, .4), 1.0, hrng.uniform(-.5, .25)))
-    L = hrng.uniform(0.34, 0.5)
-    ribbon(root, d, L, hrng.uniform(0.15, 0.21), sidebend(d, hrng.choice((-1, 1)) * L * 0.3))
-# Seiten ueber den Ohren
-for _ in range(6):
-    s_ = hrng.choice((-1, 1))
-    root = Vector((s_ * 0.54, hrng.uniform(-0.15, 0.35), HZ + hrng.uniform(0.1, 0.4)))
-    d = Vector((s_ * 1.0, hrng.uniform(-.3, .4), hrng.uniform(-0.2, .5)))
-    L = hrng.uniform(0.26, 0.42)
-    ribbon(root, d, L, hrng.uniform(0.11, 0.15), sidebend(d, s_ * L * 0.3))
-# einzelne feine Straehnen am Rand
-for _ in range(8):
-    t = hrng.uniform(0.3, 1.2)
-    n, root = surf(t, hrng.uniform(0, 2 * math.pi))
+    d = n + Vector((0, 0.15, -0.15 + hrng.uniform(-0.2, 0.2)))
+    L = hrng.uniform(0.4, 0.68)
+    lobe(root, d, L, hrng.uniform(0.12, 0.17), sidebend(d, hrng.choice((-1, 1)) * L * 0.3))
+for s_ in (-1, 1):
+    root = Vector((s_ * 0.55, 0.0, HZ + 0.25))
+    lobe(root, Vector((s_ * 1.0, -0.1, 0.3)), hrng.uniform(0.3, 0.46), 0.12, sidebend(Vector((s_, 0, 0)), s_ * 0.1))
+# wenige spitze Akzente
+for _ in range(3):
+    n, root = surf(hrng.uniform(0.2, 1.1), hrng.uniform(0, 2 * math.pi))
     if n.y < -0.3:
         continue
-    d = flow_dir(n, root)
-    L = hrng.uniform(0.3, 0.46)
-    ribbon(root, d, L, 0.1, sidebend(d, hrng.choice((-1, 1)) * L * 0.4))
-HAIR = merge("CHR_Main_Hair", origin="Haar_Basis_Oben")
-bpy.data.objects.remove(taper)
-bpy.data.objects.remove(prof)
+    d = n + Vector((hrng.uniform(-.4, .4), hrng.uniform(-.3, .3), 0.9))
+    lobe(root, d, hrng.uniform(0.25, 0.4), 0.09, sidebend(d, hrng.choice((-1, 1)) * 0.15), pointed=True)
+blend_merge("CHR_Main_Hair_Masse", 0.022, smooth=(0.55, 10))
+HAIR = merge("CHR_Main_Hair", origin="CHR_Main_Hair_Masse")
+bpy.data.objects.remove(taper_soft)
+bpy.data.objects.remove(taper_pt)
 
 
 # ============================================================ Hoodie (weiche Huelle, Schultern/Aermel verschmolzen, Falten)
@@ -601,14 +588,16 @@ TZ = 1.995
 
 def torso_def(co):
     low = 1.0 - ss(-0.575, -0.15, co.z)
-    return Vector((co.x * (1 - 0.05 * low), co.y * (1 - 0.04 * low), co.z))
+    z = co.z - 0.13 * ss(0.12, 0.5, abs(co.x)) * ss(0.15, 0.575, co.z)     # Schulterlinie faellt nach aussen ab
+    return Vector((co.x * (1 - 0.05 * low), co.y * (1 - 0.04 * low), z))
 
 
 def sleeve_def(co, s=1):
     # nach unten leicht verjuengt und nach aussen
     t = (0.53 - co.z) / 1.06  # 0 oben, 1 unten
     k = 1.0 - 0.14 * t
-    return Vector((co.x * k + s * 0.09 * t, co.y * k - 0.20 * ss(0.4, 1.0, t), co.z))
+    z = co.z - 0.10 * ss(0.25, 0.54, co.z) * 0.8
+    return Vector((co.x * k + s * 0.09 * t, co.y * k - 0.20 * ss(0.4, 1.0, t), z))
 
 
 sblock("Torso", (1.0, 0.62, 1.15), (0, 0, TZ), M["hoodie"], "chest", e=0.5, deform=torso_def, res=(56, 32))
