@@ -1,0 +1,47 @@
+CHARACTER FACTORY - EXPORT-BERICHT
+=================================
+Charakter: MainCharacter (roter Hoodie-Hauptcharakter), Stand: Gesicht/Haare v5
+Quelle (unveraendert): CharacterFactory/out/MainCharacter_Gesicht_Haare_v5.blend
+Erzeugt mit: CharacterFactory/tools/export_optimized.py (Blender 5.3.1, bpy)
+
+DATEIEN
+-------
+character_model.blend   13.7 MB   Charaktermodell (17 Mesh-Objekte, 27 Materialien)
+character_assets.blend  13.7 MB   Wiederverwendbare Bestandteile als Asset-Collections + 27 Material-Assets
+character_preview.png   Vorschau (Front, 3/4, Seite, Rueckseite, Gesicht)
+character_report.txt    dieser Bericht
+character_rig.blend     NICHT erzeugt: im Modell existiert kein Rig (0 Armatures, 0 Actions, 0 Shape Keys)
+
+GROESSE
+-------
+Alle Dateien liegen unter 30 MB (je ca. 14 MB). Die Quelldatei war bereits 14.4 MB gross; Blender 5.x speichert .blend
+ohnehin komprimiert, zusaetzliche Kompression bringt nichts. Es gab nichts zu bereinigen: keine verwaisten Daten,
+keine doppelten Materialien oder Meshes, keine Bilder, Kameras, Lichter oder Hilfsobjekte.
+Hinweis: Eine lokal heruntergeladene Datei mit >30 MB kann NICHT diese Datei sein; moegliche Ursachen: Datei wurde in Blender
+erneut gespeichert (z.B. mit Render-Ergebnis/Bildern/Undo-Daten), oder es ist ein anderer Stand. Bitte Dateigroesse der
+Dateien aus CharacterFactory/Export/ pruefen.
+Das Modell wurde bewusst NICHT dezimiert: Haare 167k, Hoodie 58k, Kopf 41k, Schuhe je 30k, Rucksack 30k, Hose 29k Vertices
+(gesamt 426,965 Vertices), damit keine sichtbare Qualitaet verloren geht.
+
+INHALT
+------
+Objekte (17): CHR_Main_Head, _Hair, _Hoodie, _Pants, _Shoe_L/R, _Backpack, _Hand_L/R, _Eye_L/R, _Lid_Upper_L/R,
+_Brow_L/R, _Mouth, _Freckles2
+Materialien (27): prozedural (Principled BSDF + Noise/Bump/AO-Nodes), keine externen Texturdateien -> nichts zu packen.
+Skinning-Vorbereitung: Vertex-Gruppen mit kuenftigen Bone-Namen (head, neck, chest, spine, pelvis, upper_arm.L/R, ...). Einige Gruppen
+tragen noch das Suffix .001 (Duplikat-Namen aus dem Join); sie muessen vor dem Rigging bereinigt werden.
+Asset-Collections: ASSET_Haare, ASSET_Augen_Brauen, ASSET_Kopf_Mund, ASSET_Jacke_Hoodie, ASSET_Hose, ASSET_Schuhe, ASSET_Rucksack, ASSET_Haende
+
+PRUEFUNG NACH DEM SPEICHERN
+---------------------------
+- character_model.blend und character_assets.blend wurden neu geoeffnet: 17 Objekte, 0 Abweichungen gegenueber der Quelle bei
+  Vertexzahl, Facezahl, Abmessungen, Vertex-Gruppen, Material-Slots und einer Pruefsumme aller Vertex-Koordinaten (tests/compare_blends.py).
+  -> Proportionen und Geometrie sind unveraendert.
+- Render der Vorderansicht (900 px, 40 Samples, Cycles) aus character_model.blend gegen die Quelle: Bildunterschied 0 (pixelgleich).
+- Rig und Animationen: nicht vorhanden, daher nichts zu erhalten.
+
+BEKANNTE LUECKEN
+----------------
+- Kein Rig, keine Shape Keys, keine Animationen (siehe Roadmap in CharacterFactory/README.md).
+- Haare, Hand (keine Faust) und Koerperform weichen noch von der Referenz ab.
+- Die Haut-Lider wurden in v5 durch die Referenz-Augen ersetzt; Lid-Objekte enthalten jetzt nur die Oberlid-Linie.

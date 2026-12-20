@@ -1,0 +1,41 @@
+{
+  "source": "/home/user/funkenflug-legal/CharacterFactory/out/MainCharacter_Gesicht_Haare_v5.blend",
+  "before": {
+    "objects": 17,
+    "meshes": 17,
+    "materials": 27,
+    "verts": 426965,
+    "tris_faces": 428419,
+    "armatures": 0,
+    "actions": 0,
+    "images": 0
+  },
+  "cleanup": {
+    "orphans": 0,
+    "dup_materials": 0
+  },
+  "after": {
+    "objects": 17,
+    "meshes": 17,
+    "materials": 27,
+    "verts": 426965,
+    "tris_faces": 428419,
+    "armatures": 0,
+    "actions": 0,
+    "images": 0
+  },
+  "has_rig": false,
+  "model_bytes": 14379185,
+  "asset_collections": [
+    "ASSET_Haare",
+    "ASSET_Augen_Brauen",
+    "ASSET_Kopf_Mund",
+    "ASSET_Jacke_Hoodie",
+    "ASSET_Hose",
+    "ASSET_Schuhe",
+    "ASSET_Rucksack",
+    "ASSET_Haende"
+  ],
+  "asset_materials": 27,
+  "assets_bytes": 14380855
+}
