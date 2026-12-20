@@ -473,7 +473,7 @@ merge("CHR_Main_Mouth", origin="Mundhoehle")
 # ============================================================ Haare: Grundfrisur + gesculptete Straehnenbueschel (Verschiebung) -> eine Huelle
 hrng = random.Random(7)
 HC = Vector((0, 0.10, HZ + 0.30))
-HAX = (0.62, 0.54, 0.54)
+HAX = (0.62, 0.54, 0.60)
 UP = Vector((0, 0, 1))
 CLUMPS = []
 
@@ -528,8 +528,8 @@ def hair_def(co):
         # laenglicher Buckel; in Fliessrichtung asymmetrisch (Spitze laeuft aus)
         ua = u / (wa * (1.35 if u > 0 else 0.8))
         g = math.exp(-(ua * ua + (w / wb) ** 2) * sharp)
-        H += h * g
-        S += t * (sw * g)
+        H += h * g * 0.85
+        S += t * (sw * g * 0.3)
     H = 0.70 * math.tanh(H / 0.70)
     n = Vector((d.x * a, d.y * b, d.z * c)).normalized()
     out = base + n * H + S
@@ -549,11 +549,83 @@ for s in (-1, 1):
     sblock(f"Haar_Nacken_{s}", (0.34, 0.30, 0.30), (s * 0.30, 0.50, HZ - 0.30), M["hair"], "head", e=0.8, res=(24, 16))
 
 
+def mk_taper(name, pts):
+    cu_ = bpy.data.curves.new(name, "CURVE")
+    sp_ = cu_.splines.new("POLY")
+    sp_.points.add(len(pts) - 1)
+    for p_, c_ in zip(sp_.points, pts):
+        p_.co = (c_[0], c_[1], 0, 1)
+    o_ = bpy.data.objects.new(name, cu_)
+    bpy.context.scene.collection.objects.link(o_)
+    return o_
+
+
+TP_SOFT = mk_taper("tp_soft", [(0, 0.9), (0.3, 1.0), (0.65, 0.78), (0.9, 0.45), (1, 0.2)])
+TP_POINT = mk_taper("tp_point", [(0, 0.9), (0.3, 1.0), (0.6, 0.6), (0.9, 0.25), (1, 0.03)])
+
+
+def lock(root, d, L, r, curl, pointed, ztop, front=False):
+    d = d.normalized()
+    side = d.cross(UP)
+    side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+    f = 1.0
+    for _ in range(20):
+        tip = root + d * L * f + side * curl * f + UP * 0.05 * f
+        if abs(tip.x) <= 0.95 and tip.z <= ztop and tip.y <= 0.75 and tip.y >= (FY - 0.07 if front else FY + 0.03):
+            break
+        f *= 0.9
+    L, curl = L * f, curl * f
+    pts = [root - d * 0.12, root + d * L * 0.4 + side * curl * 0.15, root + d * L * 0.75 + side * curl * 0.6 + UP * 0.03, root + d * L + side * curl + UP * 0.05]
+    cu = bpy.data.curves.new("lk", "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = r
+    cu.bevel_resolution = 5
+    cu.taper_object = TP_POINT if pointed else TP_SOFT
+    cu.taper_radius_mode = "MULTIPLY"
+    cu.use_fill_caps = True
+    cu.resolution_u = 12
+    spl = cu.splines.new("BEZIER")
+    spl.bezier_points.add(3)
+    for bp, pt in zip(spl.bezier_points, pts):
+        bp.co = pt
+        bp.handle_left_type = bp.handle_right_type = "AUTO"
+    o = bpy.data.objects.new("lk", cu)
+    bpy.context.scene.collection.objects.link(o)
+    finish(o, M["hair"], "head", smooth=False)
+
+
+# dichte, kurze, gebogene Locken auf der Kappe: Haupt-Fliessrichtung nach aussen/unten, zufaellig verwirbelt
+GOLD = math.pi * (3 - math.sqrt(5))
+NL = 48
+for i in range(NL):
+    th = math.acos(1 - (i + 0.5) / NL * 1.12)                    # gleichmaessig ueber die obere Kalotte
+    ph = i * GOLD
+    th *= hrng.uniform(0.9, 1.1)
+    if th > 1.5:
+        continue
+    n = Vector((math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th)))
+    root = HC + Vector((HAX[0] * n.x, HAX[1] * n.y, HAX[2] * n.z)) * 0.88
+    front_zone = n.y < -0.45 and th > 0.6
+    south = Vector((math.cos(th) * math.cos(ph), math.cos(th) * math.sin(ph), -math.sin(th)))
+    east = Vector((-math.sin(ph), math.cos(ph), 0))
+    psi = hrng.uniform(-1.3, 1.3)
+    flow = south * math.cos(psi) + east * math.sin(psi)
+    d = n * hrng.uniform(0.5, 1.0) + flow * hrng.uniform(0.8, 1.6) + UP * 0.2
+    L = hrng.uniform(0.34, 0.56) * (1.1 if th < 0.7 else 0.9)
+    r = hrng.uniform(0.12, 0.17)
+    if front_zone:
+        d = flow * 1.0 + n * 0.5
+        L, r = hrng.uniform(0.16, 0.26), hrng.uniform(0.08, 0.11)
+    lock(root, d, L, r, hrng.choice((-1, 1)) * hrng.uniform(0.08, 0.26), hrng.random() < 0.45, hrng.uniform(4.0, 4.33), front=front_zone)
+bpy.data.objects.remove(TP_SOFT)
+bpy.data.objects.remove(TP_POINT)
+
+
 def hair_post(co, n):
     return 0.018 * mnoise.noise(co * 4.5)
 
 
-blend_merge("CHR_Main_Hair_Masse", 0.02, post=hair_post, smooth=(0.5, 6))
+blend_merge("CHR_Main_Hair_Masse", 0.018, post=hair_post, smooth=(0.6, 12))
 HAIR = merge("CHR_Main_Hair", origin="CHR_Main_Hair_Masse")
 
 
