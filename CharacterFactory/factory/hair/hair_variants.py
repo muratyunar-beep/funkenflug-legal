@@ -63,7 +63,7 @@ def loft_lock(name, pts, W, T, pointed=False):
     ph0, ph1 = hrng.uniform(0, 6.28), hrng.uniform(0, 6.28)
     n = len(pts)
     rings = []
-    seg = 12
+    seg = 16
     for k, p in enumerate(pts):
         s = k / (n - 1)
         tg = (pts[min(k + 1, n - 1)] - pts[max(k - 1, 0)]).normalized()
@@ -80,7 +80,8 @@ def loft_lock(name, pts, W, T, pointed=False):
         ring = []
         for j in range(seg):
             an = 2 * math.pi * j / seg
-            ring.append(bm.verts.new(p + a * (math.cos(an) * W * prof) + bn * (math.sin(an) * T * prof * (1.0 if math.sin(an) > 0 else 0.7))))
+            gr = 1.0 + 0.075 * math.cos(4 * an + ph0) * ss(0.08, 0.35, s)            # Haarfurchen entlang der Straehne
+            ring.append(bm.verts.new(p + a * (math.cos(an) * W * prof * gr) + bn * (math.sin(an) * T * prof * gr * (1.0 if math.sin(an) > 0 else 0.7))))
         rings.append(ring)
     apex = bm.verts.new(pts[-1] + (pts[-1] - pts[-2]).normalized() * 0.03)
     for k in range(len(rings) - 1):
@@ -198,6 +199,13 @@ def build():
             L = L * 0.72
         pts = spine(th, math.radians(ph), math.radians(psi), L * 0.9, lift, flick, curl * 0.45)
         loft_lock(f"Straehne_{i}", pts, W * 1.05, W * 0.80 * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
+    fl = random.Random(21)                                           # einzelne abstehende Haare (Flyaways)
+    for i in range(0):
+        th_, ph_ = fl.uniform(0.15, 0.95), fl.uniform(-70, 250)
+        if -170 < ph_ < -10 and th_ > 0.7:
+            continue
+        pts_ = spine(th_, math.radians(ph_), math.radians(fl.uniform(-50, 50)), fl.uniform(0.35, 0.65), 0.12, 0.35, fl.choice((-0.6, 0.6)) * fl.uniform(0.5, 1.0))
+        curve(f"Flyaway_{i}", pts_[::2] if len(pts_) > 8 else pts_, 0.0042, M["hair"], "head")
     return merge("CHR_Main_Hair", origin="Haar_Basis_Oben")
 
 

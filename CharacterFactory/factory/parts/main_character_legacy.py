@@ -326,3 +326,7 @@ merge("CHR_Main_Pants", origin="CHR_Main_Pants_Stoff")
 # ============================================================ Schuhe / Rucksack (ausgelagert in Funktionen)
 build_shoes(M, **PARAMS.get("shoes", {}))
 build_backpack(M)
+
+# ============================================================ Gesichts-Feindetails (neu)
+from factory.face.details import build_face_details
+build_face_details(M, dict(P=P, A=A, EK=EK, HZ=HZ, FY=FY, HW=HW, MZ_C=MZ_C))
