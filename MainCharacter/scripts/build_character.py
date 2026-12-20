@@ -83,7 +83,9 @@ M["cord"] = mat("MAT_Hoodie_Cords", (0.95, 0.95, 0.93), 0.8, bump=("noise", 120,
 M["denim"] = mat("MAT_Denim", (0.08, 0.13, 0.28), 0.85, bump=("weave", 260, 0.3, 0.004))
 M["seam"] = mat("MAT_Denim_Seam", (0.62, 0.45, 0.20), 0.8)
 M["shoe"] = mat("MAT_Sneakers", (0.90, 0.90, 0.92), 0.6, bump=("noise", 350, 0.12, 0.004))
-M["sole"] = mat("MAT_Sneaker_Sole", (0.70, 0.70, 0.74), 0.72)
+M["sole"] = mat("MAT_Sneaker_Sole", (0.24, 0.24, 0.26), 0.72, bump=("noise", 300, 0.2, 0.004))
+M["shoe2"] = mat("MAT_Sneaker_Overlay", (0.74, 0.74, 0.77), 0.5, bump=("noise", 260, 0.12, 0.003))
+M["rubber_w"] = mat("MAT_Sneaker_Rubber", (0.90, 0.90, 0.88), 0.42)
 M["nylon"] = mat("MAT_Backpack", (0.05, 0.05, 0.06), 0.75, bump=("weave", 300, 0.3, 0.004))
 M["metal"] = mat("MAT_Details", (0.75, 0.74, 0.7), 0.4, Metallic=0.8)
 M["gold"] = mat("MAT_Logo_Gold", (0.9, 0.62, 0.12), 0.5, Metallic=0.35)
@@ -99,7 +101,7 @@ M["stitch_bag"] = mat("MAT_Backpack_Stitch", (0.17, 0.17, 0.18), 0.8)
 M["stitch_shoe"] = mat("MAT_Sneaker_Stitch", (0.60, 0.60, 0.64), 0.8)
 
 
-def tone(m, lo, scale, detail=5):
+def tone(m, lo, scale, detail=5, ao=0.0):
     """dezente Farbvariation (Gebrauchsspuren/Faerbung): Basisfarbe * Rauschen(lo..1)."""
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
@@ -126,7 +128,25 @@ def tone(m, lo, scale, detail=5):
     nt.links.new(mr.outputs["Result"], cm.inputs[1])
     nt.links.new(mr.outputs["Result"], cm.inputs[2])
     nt.links.new(cm.outputs["Color"], mx.inputs["B"])
-    nt.links.new(mx.outputs["Result"], b.inputs["Base Color"])
+    out = mx.outputs["Result"]
+    if ao > 0:                                                         # Ambient Occlusion vertieft Falten/Naehte/Fugen
+        an = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        an.inputs["Distance"].default_value = 0.10
+        mr2 = nt.nodes.new("ShaderNodeMapRange")
+        mr2.inputs["To Min"].default_value = 1.0 - ao
+        mr2.inputs["To Max"].default_value = 1.0
+        nt.links.new(an.outputs["AO"], mr2.inputs["Value"])
+        cm2 = nt.nodes.new("ShaderNodeCombineColor")
+        for i_ in range(3):
+            nt.links.new(mr2.outputs["Result"], cm2.inputs[i_])
+        m3 = nt.nodes.new("ShaderNodeMix")
+        m3.data_type = "RGBA"
+        m3.blend_type = "MULTIPLY"
+        m3.inputs["Factor"].default_value = 1.0
+        nt.links.new(out, m3.inputs["A"])
+        nt.links.new(cm2.outputs["Color"], m3.inputs["B"])
+        out = m3.outputs["Result"]
+    nt.links.new(out, b.inputs["Base Color"])
 
 
 def fabric(m, kind, scale, strength, dist=0.003):
@@ -168,11 +188,13 @@ fabric(M["hoodie"], "flat", 140, 0.25)
 fabric(M["denim"], "twill", 200, 0.35)
 fabric(M["nylon"], "flat", 220, 0.2)
 fabric(M["rib"], "rib", 90, 0.35)
-tone(M["hoodie"], 0.86, 4.0)
-tone(M["denim"], 0.78, 5.0)
-tone(M["shoe"], 0.90, 6.0)
-tone(M["nylon"], 0.70, 5.0)
-tone(M["skin"], 0.93, 3.0)
+tone(M["hoodie"], 0.86, 4.0, ao=0.5)
+tone(M["denim"], 0.78, 5.0, ao=0.45)
+tone(M["shoe"], 0.90, 6.0, ao=0.35)
+tone(M["shoe2"], 0.92, 6.0, ao=0.3)
+tone(M["nylon"], 0.70, 5.0, ao=0.4)
+tone(M["skin"], 0.93, 3.0, ao=0.18)
+tone(M["rib"], 0.9, 6.0, ao=0.5)
 M["hoodie"].node_tree.nodes["Principled BSDF"].inputs["Sheen Weight"].default_value = 0.30
 M["hoodie"].node_tree.nodes["Principled BSDF"].inputs["Sheen Roughness"].default_value = 0.45
 
@@ -189,7 +211,24 @@ cr = nt.nodes.new("ShaderNodeValToRGB")
 cr.color_ramp.elements[0].color = (*lin((0.060, 0.020, 0.010)), 1)
 cr.color_ramp.elements[1].color = (*lin((0.26, 0.090, 0.036)), 1)
 nt.links.new(no.outputs["Fac"], cr.inputs["Fac"])
-nt.links.new(cr.outputs["Color"], hb.inputs["Base Color"])
+_an = nt.nodes.new("ShaderNodeAmbientOcclusion")                       # Haare: Tiefe zwischen den Straehnen
+_an.inputs["Distance"].default_value = 0.14
+_mr = nt.nodes.new("ShaderNodeMapRange")
+_mr.inputs["To Min"].default_value = 0.30
+_mr.inputs["To Max"].default_value = 1.0
+nt.links.new(_an.outputs["AO"], _mr.inputs["Value"])
+_cm = nt.nodes.new("ShaderNodeCombineColor")
+for _i in range(3):
+    nt.links.new(_mr.outputs["Result"], _cm.inputs[_i])
+_mx = nt.nodes.new("ShaderNodeMix")
+_mx.data_type = "RGBA"
+_mx.blend_type = "MULTIPLY"
+_mx.inputs["Factor"].default_value = 1.0
+nt.links.new(cr.outputs["Color"], _mx.inputs["A"])
+nt.links.new(_cm.outputs["Color"], _mx.inputs["B"])
+nt.links.new(_mx.outputs["Result"], hb.inputs["Base Color"])
+hb.inputs["Specular IOR Level"].default_value = 0.12
+hb.inputs["Sheen Weight"].default_value = 0.25
 M["hair"] = m
 
 m, nt, ib = new_mat("MAT_Iris")
@@ -520,10 +559,12 @@ sblock("Nase_Ruecken", (0.12, 0.25, 0.28), (0, FY - 0.03, HZ - 0.02), M["skin"],
 sblock("Nase_Spitze", (0.19, 0.22, 0.16), (0, FY - 0.10, HZ - 0.080), M["skin"], "head", e=0.95, res=(24, 16))
 for s_ in (-1, 1):
     sblock(f"Nase_Fluegel_{s_}", (0.10, 0.13, 0.10), (s_ * 0.088, FY - 0.055, HZ - 0.090), M["skin"], "head", e=0.95, res=(16, 12))
-curve("Lippe_oben", [(-0.245, FY - 0.012, MZ_C + 0.008), (0, FY - 0.020, MZ_C + 0.012), (0.245, FY - 0.012, MZ_C + 0.008)], 0.030, M["skin"], "head")
-curve("Lippe_unten", [(-0.250, FY - 0.010, MZ_C - 0.004), (-0.12, FY - 0.016, MZ_C - 0.150), (0.12, FY - 0.016, MZ_C - 0.150), (0.250, FY - 0.010, MZ_C - 0.004)], 0.032, M["skin"], "head")
+curve("Lippe_oben", [(-0.245, FY - 0.012, MZ_C + 0.008), (0, FY - 0.020, MZ_C + 0.012), (0.245, FY - 0.012, MZ_C + 0.008)], 0.034, M["skin"], "head")
+curve("Lippe_unten", [(-0.250, FY - 0.010, MZ_C - 0.004), (-0.12, FY - 0.016, MZ_C - 0.150), (0.12, FY - 0.016, MZ_C - 0.150), (0.250, FY - 0.010, MZ_C - 0.004)], 0.037, M["skin"], "head")
+for s_ in (-1, 1):
+    sblock(f"Wange_{s_}", (0.24, 0.11, 0.20), (s_ * 0.30, FY + 0.02, HZ - 0.13), M["skin"], "head", e=0.8, res=(20, 14))
 sblock("Hals", (0.42, 0.40, 0.40), (0, 0.01, 2.66), M["skin"], "neck", e=0.7, res=(32, 20))
-blend_merge("CHR_Main_Head_Haut", 0.013, smooth=(0.5, 6))
+SHELL_HEAD = blend_merge("CHR_Main_Head_Haut", 0.013, smooth=(0.5, 6))
 bpy.data.objects.remove(CUTTER)
 
 rng = random.Random(11)
@@ -538,6 +579,9 @@ while n_fr < 40:
         x, z = rng.uniform(-0.03, 0.03), rng.uniform(-0.05, -0.01)
     ell(f"Sommersprosse_{n_fr}", A(0.0024, 0.0014, 0.0023), P(x, -0.2503, z), M["freckle"], "head", seg=8, rings=6)
     n_fr += 1
+for s_ in (-1, 1):                                                     # plastische Gesichtsfalten (auf die Hautflaeche projiziert)
+    seam(f"Nasolabialfalte_{s_}", [(s_ * 0.13, FY - 0.07, HZ - 0.07), (s_ * 0.20, FY - 0.045, HZ - 0.15), (s_ * 0.285, FY - 0.02, HZ - 0.235)], M["skin"], "head", SHELL_HEAD, r=0.0065, off=0.0035)
+    seam(f"Augenfalte_unten_{s_}", [(s_ * 0.233 - 0.13, FY - 0.05, HZ - 0.06), (s_ * 0.233, FY - 0.06, HZ - 0.115), (s_ * 0.233 + 0.13, FY - 0.05, HZ - 0.06)], M["skin"], "head", SHELL_HEAD, r=0.0045, off=0.0025)
 HEAD = merge("CHR_Main_Head", origin="CHR_Main_Head_Haut")
 
 # ============================================================ Augen, Lider, Brauen
@@ -560,12 +604,12 @@ for s, sd in ((-1, "L"), (1, "R")):
     ell(f"Glanz2_{sd}", A(0.0045, 0.0025, 0.005), (ex - s * 0.02, P(0, -0.286, 0)[1] - 0.015, ez - 0.038), M["spec"], f"eye.{sd}")
     merge(f"CHR_Main_Eye_{sd}", origin=f"Augapfel_{sd}")
 
-    half_ell(f"Lid_{sd}", A(0.108 * k, 0.050, 0.095 * k), (ex, ey, ez), M["skin"], f"lid_upper.{sd}", rot=(math.radians(-60), 0, 0))
+    half_ell(f"Lid_{sd}", A(0.113 * k, 0.057, 0.100 * k), (ex, ey, ez), M["skin"], f"lid_upper.{sd}", rot=(math.radians(-60), 0, 0))
     curve(f"Lidlinie_{sd}", [(ex - 0.176 * k, ey - 0.052, ez + 0.02), (ex, ey - 0.07, ez + 0.19 * k), (ex + 0.176 * k, ey - 0.052, ez + 0.02)],
           0.005, M["lash"], f"lid_upper.{sd}")
     curve(f"Lidfalte_{sd}", [(ex - 0.16 * k, ey - 0.052, ez + 0.075), (ex, ey - 0.066, ez + 0.215 * k), (ex + 0.16 * k, ey - 0.052, ez + 0.085)], 0.0055, M["skin"], f"lid_upper.{sd}")
     merge(f"CHR_Main_Lid_Upper_{sd}", origin=f"Lid_{sd}")
-    half_ell(f"LidU_{sd}", A(0.108 * k, 0.050, 0.095 * k), (ex, ey, ez), M["skin"], f"lid_lower.{sd}", keep="lower", rot=(math.radians(64), 0, 0))
+    half_ell(f"LidU_{sd}", A(0.113 * k, 0.056, 0.100 * k), (ex, ey, ez), M["skin"], f"lid_lower.{sd}", keep="lower", rot=(math.radians(64), 0, 0))
     merge(f"CHR_Main_Lid_Lower_{sd}")
 
     bx, by, bz = P(s * 0.138, -0.262, 0.145 + (0.015 if s > 0 else 0))
@@ -641,7 +685,7 @@ def hoodie_post(co, n):
         w3 = ss(2.3, 2.45, z)  # Achselbereich
         d += w3 * 0.01 * math.sin((z + ax) * 40 + wob * 3)
     if z > 2.45:
-        d += 0.016 * mnoise.noise(co * 5) + 0.008 * math.sin(z * 30 + 3 * wob)
+        d += 0.005 * mnoise.noise(co * 5) + 0.004 * math.sin(z * 30 + 3 * wob)
         # grosse Stofffalten: Zug vom Reissverschluss zu den Schultern, Ellbogenstauchung, weicher Hangdurchhang
     if ax < 0.55 and 1.7 < z < 2.35 and y < 0:
         d += 0.012 * math.sin((ax * 2.2 - z * 1.3) * 9 + 2 * wob) * ss(0.05, 0.2, ax)
@@ -654,7 +698,9 @@ def hoodie_post(co, n):
         d += 0.014 * math.sin(z * 52 + 2 * wob)
     if ax < 0.5 and y < 0 and 1.7 < z < 1.95:
         d += 0.016 * math.sin((z * 24 + 2.5 * wob) + ax * 6) * (1 - ss(0.3, 0.5, ax) * 0.5)
-    return d * 2.5
+    if ax < 0.55 and y < 0 and 1.78 < z < 2.3:                          # Zugfalten von den Taschen zum Reissverschluss
+        d += 0.013 * math.sin((z * 1.2 - ax * 2.0) * 20 + 3 * wob) * ss(1.78, 1.9, z) * (1 - ss(2.2, 2.3, z))
+    return d * 3.0
 
 
 SHELL_H = blend_merge("CHR_Main_Hoodie_Stoff", 0.02, post=hoodie_post, smooth=(0.55, 7))
@@ -703,6 +749,7 @@ for s_, sd in ((-1, "L"), (1, "R")):
          M["thread"], "chest", SHELL_H, r=0.0055, off=0.004, closed=True)
 seam("Naht_Reissverschluss_L", [(-0.075, -0.33, 2.48), (-0.075, -0.335, 2.0), (-0.075, -0.33, 1.58)], M["thread"], "chest", SHELL_H, r=0.0045, off=0.004)
 seam("Naht_Reissverschluss_R", [(0.075, -0.33, 2.48), (0.075, -0.335, 2.0), (0.075, -0.33, 1.58)], M["thread"], "chest", SHELL_H, r=0.0045, off=0.004)
+seam("Naht_Kapuze", [(-0.40, -0.22, 2.60), (-0.42, 0.20, 2.78), (-0.2, 0.50, 2.80), (0.2, 0.50, 2.80), (0.42, 0.20, 2.78), (0.40, -0.22, 2.60)], M["thread"], "chest", SHELL_H, r=0.0055, off=0.005)
 seam("Naht_Saum", [(-0.48, -0.31, 1.66), (-0.2, -0.335, 1.66), (0.2, -0.335, 1.66), (0.48, -0.31, 1.66)], M["thread"], "chest", SHELL_H)
 HOOD = merge("CHR_Main_Hoodie", origin="CHR_Main_Hoodie_Stoff")
 
@@ -742,7 +789,7 @@ def pants_post(co, n):
     d = 0.003 * mnoise.noise(co * 18)
     wob = mnoise.noise(Vector((x * 2, y * 2, z * 1.5)))
     w = ss(0.42, 0.55, z) * (1 - ss(0.75, 0.92, z))                     # Stauchung ueber dem Saum
-    d += w * 0.026 * (math.sin(z * 50 + 3 * wob) * 0.5 + 0.5)
+    d += w * 0.040 * (math.sin(z * 46 + 3 * wob) * 0.5 + 0.5)
     w = ss(0.82, 0.95, z) * (1 - ss(1.1, 1.22, z))                      # Knie
     d += w * 0.014 * math.sin(z * 44 + 2 * wob) * (1 if n.y < 0 else 0.4)
     w = ss(1.12, 1.3, z) * (1 - ss(1.5, 1.62, z))                       # Schritt/Hueftfalten
@@ -750,11 +797,22 @@ def pants_post(co, n):
     return d
 
 
-blend_merge("CHR_Main_Pants_Stoff", 0.02, post=pants_post, smooth=(0.55, 7))
+SHELL_P = blend_merge("CHR_Main_Pants_Stoff", 0.02, post=pants_post, smooth=(0.55, 7))
 # Nahtfaden
 for s in (-1, 1):
-    curve(f"Naht_Cargo_{s}", [(s * 0.59, -0.2, 1.17), (s * 0.59, 0.15, 1.17)], 0.008, M["seam"], "leg.L" if s < 0 else "leg.R")
-    curve(f"Naht_Bein_{s}", [(s * 0.30 + s * 0.245, 0.22, 1.2), (s * 0.30 + s * 0.255, 0.22, 0.45)], 0.008, M["seam"], "leg.L" if s < 0 else "leg.R")
+    bn_ = "leg.L" if s < 0 else "leg.R"
+    seam(f"Naht_Cargo_{s}", [(s * 0.59, -0.2, 1.17), (s * 0.59, 0.0, 1.17), (s * 0.59, 0.15, 1.17)], M["seam"], bn_, SHELL_P, r=0.0055, off=0.004)
+    seam(f"Naht_Aussen_{s}", [(s * 0.56, 0.0, 1.28), (s * 0.57, 0.0, 0.85), (s * 0.56, 0.0, 0.32)], M["seam"], bn_, SHELL_P, r=0.0055, off=0.004)
+    seam(f"Naht_Saum_{s}", ring_pts(s * 0.30, 0.0, 0.31, 0.26, 0.29, n=12, plane="xy"), M["seam"], bn_, SHELL_P, r=0.0055, off=0.004, closed=True)
+    seam(f"Naht_Tasche_{s}", [(s * 0.44, -0.28, 1.52), (s * 0.40, -0.31, 1.38), (s * 0.28, -0.325, 1.29), (s * 0.14, -0.32, 1.32)], M["seam"], "pelvis", SHELL_P, r=0.006, off=0.004)
+    seam(f"Naht_Tasche2_{s}", [(s * 0.435, -0.28, 1.50), (s * 0.395, -0.31, 1.37), (s * 0.275, -0.325, 1.275), (s * 0.135, -0.32, 1.305)], M["seam"], "pelvis", SHELL_P, r=0.0035, off=0.004)
+    for px_, pz_ in ((s * 0.44, 1.50), (s * 0.14, 1.32), (s * 0.59, 1.17)):                                    # Nieten
+        seam(f"Niete_{s}_{pz_}", [(px_, -0.30 if abs(px_) < 0.5 else -0.1, pz_), (px_ + 0.002, -0.30 if abs(px_) < 0.5 else -0.1, pz_)], M["metal"], "pelvis", SHELL_P, r=0.013, off=0.006)
+    seam(f"Bundschlaufe_{s}_a", [(s * 0.20, -0.31, 1.59), (s * 0.20, -0.325, 1.53), (s * 0.20, -0.31, 1.48)], M["denim"], "pelvis", SHELL_P, r=0.016, off=0.008)
+    seam(f"Bundschlaufe_{s}_b", [(s * 0.47, -0.27, 1.59), (s * 0.47, -0.29, 1.53), (s * 0.47, -0.27, 1.48)], M["denim"], "pelvis", SHELL_P, r=0.016, off=0.008)
+seam("Hose_Hosenschlitz", [(0, -0.31, 1.50), (0, -0.325, 1.38), (0.05, -0.32, 1.30), (0.10, -0.305, 1.25)], M["seam"], "pelvis", SHELL_P, r=0.005, off=0.004)
+seam("Hose_Knopf", [(0, -0.325, 1.505), (0.002, -0.325, 1.505)], M["metal"], "pelvis", SHELL_P, r=0.022, off=0.007)
+for s in (-1, 1):
     ell(f"Cargo_Knopf_{s}", (0.03, 0.03, 0.03), (s * (0.30 + 0.268 + 0.07), -0.02, 1.13), M["metal"], "leg.L" if s < 0 else "leg.R", seg=12, rings=8)
 merge("CHR_Main_Pants", origin="CHR_Main_Pants_Stoff")
 
@@ -768,8 +826,8 @@ for s, sd in ((-1, "L"), (1, "R")):
     sblock(f"Schuh_Zunge_{sd}", (0.34, 0.14, 0.34), (fx, -0.24, 0.43), M["shoe"], f"foot.{sd}", e=0.6, rot=(-0.5, 0, 0), res=(20, 14))
     SHELL_S = blend_merge(f"CHR_Main_Shoe_{sd}_Ober", 0.013, smooth=(0.5, 6))
     sblock(f"Schuh_Zuglasche_{sd}", (0.13, 0.07, 0.17), (fx, 0.50, 0.40), M["shoe"], f"foot.{sd}", e=0.7, res=(16, 12))
-    sblock(f"Sohle_Zwischen_{sd}", (0.585, 1.15, 0.034), (fx, -0.20, 0.145), M["shoe"], f"foot.{sd}", e=0.4, res=(40, 12))
-    sblock(f"Schuh_Gummikappe_{sd}", (0.54, 0.22, 0.16), (fx, -0.72, 0.15), M["sole"], f"foot.{sd}", e=0.7, res=(28, 16))
+    sblock(f"Sohle_Zwischen_{sd}", (0.60, 1.17, 0.062), (fx, -0.20, 0.155), M["rubber_w"], f"foot.{sd}", e=0.4, res=(40, 12))
+    sblock(f"Schuh_Gummikappe_{sd}", (0.54, 0.22, 0.16), (fx, -0.72, 0.15), M["rubber_w"], f"foot.{sd}", e=0.7, res=(28, 16))
     sblock(f"Sohle_{sd}", (0.62, 1.20, 0.13), (fx, -0.20, 0.065), M["sole"], f"foot.{sd}", e=0.38, res=(100, 16))
     ridges(CUR[-1], 0.0045, 72, axis_scale=(1.0, 0.52))                            # Sohlenrillen (Profilkante)
     for k in range(3):                                                             # gekreuzte Schnuerung
@@ -777,6 +835,11 @@ for s, sd in ((-1, "L"), (1, "R")):
         z0, z1 = 0.44 - k * 0.028, 0.44 - (k + 1) * 0.028
         curve(f"Kreuz_{sd}_{k}_a", [(fx - 0.17, y0, z0 - 0.02), (fx, (y0 + y1) / 2 + 0.01, (z0 + z1) / 2 + 0.014), (fx + 0.17, y1, z1 - 0.02)], 0.016, M["cord"], f"foot.{sd}")
         curve(f"Kreuz_{sd}_{k}_b", [(fx + 0.17, y0, z0 - 0.02), (fx, (y0 + y1) / 2 + 0.01, (z0 + z1) / 2 + 0.014), (fx - 0.17, y1, z1 - 0.02)], 0.016, M["cord"], f"foot.{sd}")
+    for sx_ in (-1, 1):
+        seam(f"Panel_Seite_{sd}_{sx_}", [(fx + sx_ * 0.30, -0.50, 0.19), (fx + sx_ * 0.31, -0.22, 0.28), (fx + sx_ * 0.31, 0.12, 0.31), (fx + sx_ * 0.285, 0.34, 0.25)], M["shoe2"], f"foot.{sd}", SHELL_S, r=0.05, off=0.007)
+        seam(f"Panel_Schnuerband_{sd}_{sx_}", [(fx + sx_ * 0.20, -0.58, 0.30), (fx + sx_ * 0.205, -0.32, 0.43), (fx + sx_ * 0.20, -0.04, 0.47)], M["shoe2"], f"foot.{sd}", SHELL_S, r=0.03, off=0.008)
+    seam(f"Panel_Ferse_{sd}", [(fx - 0.255, 0.36, 0.23), (fx, 0.485, 0.31), (fx + 0.255, 0.36, 0.23)], M["shoe2"], f"foot.{sd}", SHELL_S, r=0.055, off=0.007)
+    seam(f"Panel_Kappe_{sd}", [(fx - 0.27, -0.45, 0.17), (fx, -0.63, 0.29), (fx + 0.27, -0.45, 0.17)], M["shoe2"], f"foot.{sd}", SHELL_S, r=0.03, off=0.007)
     seam(f"Naht_Sohle_{sd}", ring_pts(fx, -0.20, 0.16, 0.285, 0.56, n=14, plane="xy"), M["stitch_shoe"], f"foot.{sd}", SHELL_S, r=0.0055, off=0.004, closed=True)
     seam(f"Naht_Ferse_{sd}", [(fx - 0.25, 0.34, 0.20), (fx, 0.47, 0.30), (fx + 0.25, 0.34, 0.20)], M["stitch_shoe"], f"foot.{sd}", SHELL_S, r=0.0055, off=0.004)
     for k in range(4):
@@ -801,11 +864,17 @@ for s in (-1, 1):
     sblock(f"Gurt_vorn_{s}", (0.10, 0.035, 0.92), (s * 0.33, -0.326, 2.12), M["nylon"], "chest", e=0.4, res=(12, 24))
     sblock(f"Gurt_Schulter_{s}", (0.10, 0.68, 0.075), (s * 0.33, 0.0, 2.61), M["nylon"], "chest", e=0.5, res=(12, 24))
     sblock(f"Gurt_hinten_{s}", (0.10, 0.035, 0.7), (s * 0.33, 0.34, 2.2), M["nylon"], "chest", e=0.4, res=(12, 20))
+sblock("Bag_Boden", (0.88, 0.47, 0.09), (0, 0.55, 1.46), M["nylon"], "chest", e=0.45, res=(28, 12))
+sblock("Bag_Deckel", (0.90, 0.47, 0.11), (0, 0.55, 2.55), M["nylon"], "chest", e=0.45, res=(28, 12))
+for s in (-1, 1):
+    sblock(f"Gurt_Polster_{s}", (0.14, 0.05, 0.64), (s * 0.33, -0.338, 2.30), M["nylon"], "chest", e=0.45, res=(12, 20))
 SHELL_B = blend_merge("CHR_Main_Backpack_Stoff", 0.02, smooth=(0.5, 5))
 seam("Bag_Naht_Klappe", [(-0.38, 1.0, 2.14), (0, 1.0, 2.11), (0.38, 1.0, 2.14), (0.40, 1.0, 2.28), (0.38, 1.0, 2.43), (0, 1.0, 2.45), (-0.38, 1.0, 2.43), (-0.40, 1.0, 2.28)],
      M["stitch_bag"], "chest", SHELL_B, r=0.005, off=0.004, closed=True)
 seam("Bag_Naht_Frontfach", [(-0.31, 1.0, 1.52), (0, 1.0, 1.48), (0.31, 1.0, 1.52), (0.33, 1.0, 1.74), (0.31, 1.0, 1.96), (0, 1.0, 1.99), (-0.31, 1.0, 1.96), (-0.33, 1.0, 1.74)],
      M["stitch_bag"], "chest", SHELL_B, r=0.005, off=0.004, closed=True)
+for zz_ in (1.60, 1.68, 1.76):                                          # Befestigungsschlaufen (Gurtband) auf dem Frontfach
+    seam(f"Bag_Schlaufe_{zz_}", [(-0.25, 1.0, zz_), (0, 1.0, zz_ + 0.004), (0.25, 1.0, zz_)], M["nylon"], "chest", SHELL_B, r=0.014, off=0.008)
 seam("Bag_Reissverschluss", [(-0.28, 1.0, 1.90), (0, 1.0, 1.91), (0.28, 1.0, 1.90)], M["metal"], "chest", SHELL_B, r=0.007, off=0.003)
 seam("Bag_Reissverschluss_Haupt", [(-0.40, 0.72, 2.52), (-0.2, 0.9, 2.50), (0.2, 0.9, 2.50), (0.40, 0.72, 2.52)], M["metal"], "chest", SHELL_B, r=0.007, off=0.003)
 for s_ in (-1, 1):
