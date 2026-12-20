@@ -40,14 +40,14 @@ def gauss(dx, dz, r):
 def head_def(co):
     x, y, z = co.x, co.y, co.z
     low = 1.0 - ss(-0.5, 0.05, z)                      # 1 am Kinn
-    sx = 1.0 - 0.05 * low                               # Kiefer verjuengt sich
-    sy = 1.0 - 0.03 * low
+    sx = 1.0 - 0.02 * low                               # Kiefer verjuengt sich
+    sy = 1.0 - 0.015 * low
     x, y = x * sx, y * sy
     front = ss(-0.05, -0.30, y)                         # nur Gesichtsseite
     ez, mz_ = 0.0185, -0.157
     if front > 0:
         d = 0.0
-        d += 0.060 * gauss(abs(x) - 0.31, z - (-0.12), 0.20)            # Wangen (nach vorn)
+        d += 0.032 * gauss(abs(x) - 0.31, z - (-0.12), 0.20)            # Wangen (nach vorn)
         d -= 0.022 * gauss(abs(x) - 0.335, z - (-0.150), 0.05)          # Gruebchen an den Mundwinkeln
         d += 0.040 * gauss(x, z - 0.205, 0.40) * ss(0.12, 0.2, 0.5 - abs(x))  # Brauenwulst
         d -= 0.020 * gauss(abs(x) - 0.233, z - ez, 0.12)               # Augenhoehlen
@@ -106,7 +106,7 @@ for s, sd in ((-1, "L"), (1, "R")):
     k = EK
     # Referenz-Auge: grosses weisses Oval, kleinere Iris, dicke dunkle Oberlid-Linie (keine Haut-Lider)
     yc = FY - 0.042
-    ell(f"Augapfel_{sd}", (0.135, 0.060, 0.108), (ex, yc, ez), M["sclera"], f"eye.{sd}")
+    ell(f"Augapfel_{sd}", (0.152, 0.060, 0.124), (ex, yc, ez), M["sclera"], f"eye.{sd}")
     ix = ex - s * 0.012 + 0.018
     ell(f"Iris_{sd}", (0.066, 0.012, 0.074), (ix, yc - 0.0525, ez - 0.004), M["iris"], f"eye.{sd}")
     ell(f"Iris_Ring_{sd}", (0.071, 0.011, 0.079), (ix, yc - 0.0505, ez - 0.004), M["lash"], f"eye.{sd}")
@@ -114,7 +114,7 @@ for s, sd in ((-1, "L"), (1, "R")):
     ell(f"Glanz1_{sd}", (0.012, 0.004, 0.013), (ix + s * 0.030, yc - 0.0665, ez + 0.040), M["spec"], f"eye.{sd}")
     ell(f"Glanz2_{sd}", (0.006, 0.003, 0.007), (ix - s * 0.026, yc - 0.0645, ez - 0.040), M["spec"], f"eye.{sd}")
     merge(f"CHR_Main_Eye_{sd}", origin=f"Augapfel_{sd}")
-    curve(f"Lidlinie_{sd}", [(ex - 0.140, yc - 0.040, ez + 0.040), (ex - 0.07, yc - 0.057, ez + 0.092), (ex + 0.02, yc - 0.060, ez + 0.108), (ex + 0.14, yc - 0.040, ez + 0.040)],
+    curve(f"Lidlinie_{sd}", [(ex - 0.157, yc - 0.040, ez + 0.046), (ex - 0.08, yc - 0.057, ez + 0.106), (ex + 0.02, yc - 0.060, ez + 0.124), (ex + 0.157, yc - 0.040, ez + 0.046)],
           0.0115, M["lash"], f"lid_upper.{sd}")
     merge(f"CHR_Main_Lid_Upper_{sd}")
 
