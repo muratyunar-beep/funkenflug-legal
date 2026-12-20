@@ -186,11 +186,11 @@ _sr = random.Random(2024)
 def _add(n, th, ph, L, lift, flick, W, psi=(-40, 40), pointed=True, curl=0.25):
     for _ in range(n):
         LOCKS.append((_sr.uniform(*th), _sr.uniform(*ph), _sr.uniform(*psi), _sr.uniform(*L), lift * _sr.uniform(0.8, 1.2), flick * _sr.uniform(0.8, 1.2), _sr.uniform(-curl, curl), _sr.uniform(*W), pointed))
-_add(22, (0.08, 0.75), (-180, 180), (0.40, 0.65), 0.22, 0.45, (0.095, 0.150))                 # Krone: Spikes nach oben/aussen
-_add(20, (0.75, 1.10), (-20, 200), (0.38, 0.55), 0.16, 0.35, (0.085, 0.125), psi=(-30, 30))   # mittlerer Ring hinten/seitlich
-_add(10, (0.75, 1.10), (-200, -160), (0.38, 0.55), 0.16, 0.35, (0.085, 0.125), psi=(-30, 30))
-_add(9, (0.82, 1.00), (-150, -30), (0.55, 0.75), 0.10, 0.12, (0.085, 0.125), psi=(-75, 75), pointed=True)   # Pony: seitlich ueber die Stirn
-_add(14, (1.10, 1.38), (-30, 210), (0.34, 0.48), 0.10, 0.30, (0.085, 0.120), psi=(-20, 20))   # Nacken / Seiten
+_add(13, (0.08, 0.70), (-180, 180), (0.65, 1.00), 0.28, 0.55, (0.12, 0.18), psi=(30, 75), curl=0.30)            # Krone: grosse, geschwungene Spikes (Sweep nach einer Seite)
+_add(13, (0.75, 1.10), (-20, 200), (0.45, 0.70), 0.20, 0.40, (0.12, 0.17), psi=(-40, 40), curl=0.2)
+_add(6, (0.75, 1.10), (-200, -160), (0.45, 0.70), 0.20, 0.40, (0.12, 0.17), psi=(-40, 40), curl=0.2)
+_add(7, (0.84, 1.00), (-150, -30), (0.70, 0.95), 0.10, 0.14, (0.12, 0.16), psi=(-75, 75), curl=0.2)                  # Pony
+_add(10, (1.10, 1.38), (-30, 210), (0.32, 0.45), 0.10, 0.25, (0.11, 0.15), psi=(-20, 20))
 
 
 def build():
