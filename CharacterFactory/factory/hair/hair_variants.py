@@ -7,7 +7,7 @@ Straehnen weich mit der Grundkappe verschmelzen.  Wird per exec im Namensraum vo
 hrng = random.Random(7)
 HC = Vector((0, 0.10, HZ + 0.30))
 HAX = (0.68, 0.60, 0.72)
-TOP_Z = 4.45
+TOP_Z = 4.95
 
 
 def frame(th, ph, psi):
@@ -43,7 +43,7 @@ def spine(th, ph, psi, L, lift, flick, curl, n=14):
             k_rad = 0.99 + lift * math.sin(math.pi * s * 0.85) + flick * s ** 3
             pos = HC + Vector((HAX[0] * d.x, HAX[1] * d.y, HAX[2] * d.z)) * k_rad
             pos.z = max(pos.z, HZ - 0.05)
-            if pos.y < -0.22:                              # nie vor/unter die Brauen: Augen bleiben frei
+            if pos.y < -0.22 and abs(pos.x) < 0.40:                              # nie vor/unter die Brauen: Augen bleiben frei
                 pos.z = max(pos.z, HZ + 0.47)
                 pos.y = max(pos.y, FY - 0.06)
             pts.append(pos)
@@ -186,11 +186,18 @@ _sr = random.Random(2024)
 def _add(n, th, ph, L, lift, flick, W, psi=(-40, 40), pointed=True, curl=0.25):
     for _ in range(n):
         LOCKS.append((_sr.uniform(*th), _sr.uniform(*ph), _sr.uniform(*psi), _sr.uniform(*L), lift * _sr.uniform(0.8, 1.2), flick * _sr.uniform(0.8, 1.2), _sr.uniform(-curl, curl), _sr.uniform(*W), pointed))
-_add(13, (0.08, 0.70), (-180, 180), (0.65, 1.00), 0.28, 0.55, (0.12, 0.18), psi=(30, 75), curl=0.30)            # Krone: grosse, geschwungene Spikes (Sweep nach einer Seite)
-_add(13, (0.75, 1.10), (-20, 200), (0.45, 0.70), 0.20, 0.40, (0.12, 0.17), psi=(-40, 40), curl=0.2)
-_add(6, (0.75, 1.10), (-200, -160), (0.45, 0.70), 0.20, 0.40, (0.12, 0.17), psi=(-40, 40), curl=0.2)
-_add(7, (0.84, 1.00), (-150, -30), (0.70, 0.95), 0.10, 0.14, (0.12, 0.16), psi=(-75, 75), curl=0.2)                  # Pony
-_add(10, (1.10, 1.38), (-30, 210), (0.32, 0.45), 0.10, 0.25, (0.11, 0.15), psi=(-20, 20))
+# ---- Naruto-Stil: wenige, grosse, flache, gerade Spikes (Klingenform) radial nach aussen/oben, zwei lange Stirnstraehnen an den Wangen
+BLADE = True
+def _ring(n, th, ph0, L, lift, flick, W, psi=0, jit=12):
+    for i in range(n):
+        ph = ph0 + 360.0 * i / n + _sr.uniform(-jit, jit)
+        LOCKS.append((th + _sr.uniform(-0.05, 0.05), ph, psi + _sr.uniform(-15, 15), L * _sr.uniform(0.85, 1.15), lift, flick * _sr.uniform(0.9, 1.12), 0.0, W * _sr.uniform(0.9, 1.15), True))
+_ring(8, 0.10, 10, 0.10, 0.20, 0.95, 0.30)          # Scheitel: hohe, breite Spikes
+_ring(12, 0.55, 20, 0.14, 0.20, 0.85, 0.28)         # Krone aussen
+_ring(13, 0.95, 5, 0.16, 0.16, 0.65, 0.25)          # mittlerer Ring (Stirn bleibt frei)
+_ring(10, 1.22, 25, 0.20, 0.12, 0.45, 0.22, psi=10)  # unterer Ring: Nacken / Seiten
+for ph_, th_ in ((-142, 1.12), (-38, 1.12)):         # lange Straehnen seitlich der Wangen (Naruto-Pony)
+    LOCKS.append((th_, ph_, 0.0, 0.95, 0.05, 0.10, 0.0, 0.17, True))
 
 
 def build():
@@ -212,7 +219,7 @@ def build():
             W = W * 1.25                             # Seiten/Hinterkopf: nicht ueber die Ohren/den Nacken haengen
             L = L * 0.72
         pts = spine(th, math.radians(ph), math.radians(psi), L * (1.0 if SPIKY else 0.9), lift, flick, curl * 0.45)
-        loft_lock(f"Straehne_{i}", pts, W * 1.0, W * 0.85 * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
+        loft_lock(f"Straehne_{i}", pts, W * 1.0, W * (0.50 if BLADE else 0.85) * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
     fl = random.Random(21)                                           # einzelne abstehende Haare (Flyaways)
     for i in range(0):
         th_, ph_ = fl.uniform(0.15, 0.95), fl.uniform(-70, 250)
