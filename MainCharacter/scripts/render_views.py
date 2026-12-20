@@ -84,9 +84,15 @@ CAMS = {  # name: (azimut, hoehe_ziel, ortho_scale)
     "CAM_BACK": (180, 2.1, 5.0),
     "CAM_3Q": (38, 2.1, 5.0),
     "CAM_FACE": (18, 3.35, 2.1),
+    "CAM_HAND": (20, 1.45, 1.5, -0.75),
+    "CAM_SHOE": (38, 0.3, 1.5, -0.3),
+    "CAM_BAG": (160, 2.0, 2.2, 0.0),
+    "CAM_JACKE": (15, 2.0, 2.2, 0.0),
 }
 cams = {}
-for n, (az, tz, osc) in CAMS.items():
+for n, vals in CAMS.items():
+    az, tz, osc = vals[:3]
+    tx = vals[3] if len(vals) > 3 else 0.0
     cd = bpy.data.cameras.new(n)
     cd.type = "ORTHO"
     cd.ortho_scale = osc
@@ -94,13 +100,13 @@ for n, (az, tz, osc) in CAMS.items():
     co = bpy.data.objects.new(n, cd)
     sc.collection.objects.link(co)
     a = math.radians(az)
-    co.location = (math.sin(a) * 16, -math.cos(a) * 16, tz)
-    cams[n] = (co, tz)
+    co.location = (math.sin(a) * 16 + tx, -math.cos(a) * 16, tz)
+    cams[n] = (co, tz, tx)
 
 for v in views:
-    cname = {"front": "CAM_FRONT", "side": "CAM_SIDE", "back": "CAM_BACK", "q3": "CAM_3Q", "face": "CAM_FACE"}[v]
-    co, tz = cams[cname]
-    tgt.location = (0, 0, tz)
+    cname = {"front": "CAM_FRONT", "side": "CAM_SIDE", "back": "CAM_BACK", "q3": "CAM_3Q", "face": "CAM_FACE", "hand": "CAM_HAND", "shoe": "CAM_SHOE", "bag": "CAM_BAG", "jacke": "CAM_JACKE"}[v]
+    co, tz, tx = cams[cname]
+    tgt.location = (tx, 0, tz)
     for c in co.constraints:
         co.constraints.remove(c)
     track(co, tgt)

@@ -73,9 +73,9 @@ def loft_lock(name, pts, W, T, pointed=False):
         bn = a.cross(tg).normalized()
         flare = 1.0 + 0.45 * (1.0 - ss(0.0, 0.25, s))                       # breiter Ansatz -> geht ins Grundvolumen ueber
         if pointed:
-            prof = (1.0 - s ** 1.5) ** 1.1 * (0.7 + 0.3 * ss(0.0, 0.2, s))
+            prof = (1.0 - s ** 1.35) ** 1.25 * (0.7 + 0.3 * ss(0.0, 0.2, s))
         else:
-            prof = (1.0 - s ** 2.4) ** 0.8 * (0.7 + 0.3 * ss(0.0, 0.2, s))
+            prof = (1.0 - s ** 1.9) ** 0.95 * (0.7 + 0.3 * ss(0.0, 0.2, s))          # feinere Spitze
         prof *= flare * (1.0 + 0.13 * math.sin(s * 6.0 + ph0) + 0.07 * math.sin(s * 11.0 + ph1)) * (0.97 if k < n - 1 else 0.0)
         ring = []
         for j in range(seg):
@@ -156,6 +156,13 @@ LOCKS = [
     (0.72, 240, -15, 0.72, 0.06, 0.18, 0.3, 0.040, False),
     (1.02, 165, -25, 0.48, 0.04, 0.20, 0.3, 0.032, True),
 ]
+# Unterlage: breite, flache Straehnen unter den grossen (Staffelung / Tiefe)
+for th_, ph_, psi_, L_, W_ in ((0.55, 20, 10, 0.8, 0.13), (0.65, 95, -10, 0.9, 0.14), (0.60, 160, 15, 0.8, 0.12), (0.75, 230, -8, 0.9, 0.13), (0.85, 60, 5, 0.9, 0.12), (0.95, 130, -5, 0.8, 0.13),
+                               (0.70, -30, 15, 0.7, 0.11), (1.10, 20, 0, 0.7, 0.11), (1.12, 200, 0, 0.7, 0.12)):
+    LOCKS.append((th_, ph_, psi_, L_, 0.015, 0.06, 0.15, W_, False))
+# feine Spitzen / einzelne lose Haare (sehr schmal, spitz) fuer die Silhouette
+for th_, ph_, psi_ in ((0.45, 30, 40), (0.50, 200, -50), (0.62, 120, 35), (0.58, -35, -40), (0.80, 150, 45), (0.75, 5, -30), (0.9, 250, 30), (0.95, 70, -35)):
+    LOCKS.append((th_, ph_, psi_, 0.75, 0.10, 0.45, 0.25, 0.022, True))
 _fr = random.Random(33)
 for _ in range(9):                                   # schmale Fuellstraehnen zwischen den grossen
     th_ = _fr.uniform(0.35, 1.05)
@@ -184,8 +191,8 @@ def build():
             W = W * 1.25                             # Seiten/Hinterkopf: nicht ueber die Ohren/den Nacken haengen
             L = L * 0.72
         pts = spine(th, math.radians(ph), math.radians(psi), L, lift, flick, curl)
-        loft_lock(f"Straehne_{i}", pts, W, W * 0.85, pointed)
-    blend_merge("CHR_Main_Hair_Masse", 0.014, smooth=(0.35, 3))
+        loft_lock(f"Straehne_{i}", pts, W * 1.12, W * 0.52 * jr.uniform(0.85, 1.15), pointed)      # flacher/breiter: weniger Schlauch
+    blend_merge("CHR_Main_Hair_Masse", 0.013, smooth=(0.45, 5))
     return merge("CHR_Main_Hair", origin="CHR_Main_Hair_Masse")
 
 
