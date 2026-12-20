@@ -11,7 +11,9 @@ from mathutils import Euler, Matrix, Vector
 from factory.core.context import ctx
 from factory.core.helpers import *          # noqa: F401,F403  (Helfer inkl. sblock, seam, merge ...)
 from factory.core import helpers as _h
-from factory.params import LAYOUT
+from factory.params import LAYOUT, PARAMS
+from factory.clothing.shoes import build_shoes
+from factory.accessories.backpack import build_backpack
 M = ctx.M
 # ============================================================ Layout (Einheiten)
 HZ = LAYOUT["HZ"]            # Kopfmitte
@@ -326,83 +328,6 @@ for s in (-1, 1):
     ell(f"Cargo_Knopf_{s}", (0.03, 0.03, 0.03), (s * (0.30 + 0.268 + 0.07), -0.02, 1.13), M["metal"], "leg.L" if s < 0 else "leg.R", seg=12, rings=8)
 merge("CHR_Main_Pants", origin="CHR_Main_Pants_Stoff")
 
-# ============================================================ Schuhe (organisches Obermaterial + Sohle)
-for s, sd in ((-1, "L"), (1, "R")):
-    fx = s * 0.30
-    sblock(f"Schuh_Ober_{sd}", (0.57, 1.08, 0.30), (fx, -0.18, 0.24), M["shoe"], f"foot.{sd}", e=0.6, res=(36, 22))
-    sblock(f"Schuh_Kappe_{sd}", (0.55, 0.50, 0.32), (fx, -0.60, 0.21), M["shoe"], f"foot.{sd}", e=0.85, res=(32, 20))
-    sblock(f"Schuh_Kragen_{sd}", (0.60, 0.36, 0.15), (fx, 0.19, 0.38), M["shoe"], f"foot.{sd}", e=0.65, res=(28, 16))
-    sblock(f"Schuh_Ferse_{sd}", (0.56, 0.30, 0.30), (fx, 0.30, 0.25), M["shoe"], f"foot.{sd}", e=0.7, res=(24, 16))
-    sblock(f"Schuh_Zunge_{sd}", (0.34, 0.14, 0.34), (fx, -0.24, 0.43), M["shoe"], f"foot.{sd}", e=0.6, rot=(-0.5, 0, 0), res=(20, 14))
-    SHELL_S = blend_merge(f"CHR_Main_Shoe_{sd}_Ober", 0.013, smooth=(0.5, 6))
-    sblock(f"Schuh_Zuglasche_{sd}", (0.13, 0.07, 0.17), (fx, 0.50, 0.40), M["shoe"], f"foot.{sd}", e=0.7, res=(16, 12))
-    sblock(f"Sohle_Zwischen_{sd}", (0.60, 1.17, 0.062), (fx, -0.20, 0.155), M["rubber_w"], f"foot.{sd}", e=0.4, res=(40, 12))
-    sblock(f"Schuh_Gummikappe_{sd}", (0.54, 0.22, 0.16), (fx, -0.72, 0.15), M["rubber_w"], f"foot.{sd}", e=0.7, res=(28, 16))
-    sblock(f"Sohle_{sd}", (0.62, 1.20, 0.13), (fx, -0.20, 0.065), M["sole"], f"foot.{sd}", e=0.38, res=(100, 16))
-    ridges(ctx.CUR[-1], 0.0045, 72, axis_scale=(1.0, 0.52))                            # Sohlenrillen (Profilkante)
-    for k in range(3):                                                             # gekreuzte Schnuerung
-        y0, y1 = -0.30 - k * 0.09, -0.30 - (k + 1) * 0.09
-        z0, z1 = 0.44 - k * 0.028, 0.44 - (k + 1) * 0.028
-        curve(f"Kreuz_{sd}_{k}_a", [(fx - 0.17, y0, z0 - 0.02), (fx, (y0 + y1) / 2 + 0.01, (z0 + z1) / 2 + 0.014), (fx + 0.17, y1, z1 - 0.02)], 0.016, M["cord"], f"foot.{sd}")
-        curve(f"Kreuz_{sd}_{k}_b", [(fx + 0.17, y0, z0 - 0.02), (fx, (y0 + y1) / 2 + 0.01, (z0 + z1) / 2 + 0.014), (fx - 0.17, y1, z1 - 0.02)], 0.016, M["cord"], f"foot.{sd}")
-    for sx_ in (-1, 1):
-        seam(f"Panel_Seite_{sd}_{sx_}", [(fx + sx_ * 0.30, -0.50, 0.19), (fx + sx_ * 0.31, -0.22, 0.28), (fx + sx_ * 0.31, 0.12, 0.31), (fx + sx_ * 0.285, 0.34, 0.25)], M["shoe2"], f"foot.{sd}", SHELL_S, r=0.05, off=0.007)
-        seam(f"Panel_Schnuerband_{sd}_{sx_}", [(fx + sx_ * 0.20, -0.58, 0.30), (fx + sx_ * 0.205, -0.32, 0.43), (fx + sx_ * 0.20, -0.04, 0.47)], M["shoe2"], f"foot.{sd}", SHELL_S, r=0.03, off=0.008)
-    seam(f"Panel_Ferse_{sd}", [(fx - 0.255, 0.36, 0.23), (fx, 0.485, 0.31), (fx + 0.255, 0.36, 0.23)], M["shoe2"], f"foot.{sd}", SHELL_S, r=0.055, off=0.007)
-    seam(f"Panel_Kappe_{sd}", [(fx - 0.27, -0.45, 0.17), (fx, -0.63, 0.29), (fx + 0.27, -0.45, 0.17)], M["shoe2"], f"foot.{sd}", SHELL_S, r=0.03, off=0.007)
-    seam(f"Naht_Sohle_{sd}", ring_pts(fx, -0.20, 0.16, 0.285, 0.56, n=14, plane="xy"), M["stitch_shoe"], f"foot.{sd}", SHELL_S, r=0.0055, off=0.004, closed=True)
-    seam(f"Naht_Ferse_{sd}", [(fx - 0.25, 0.34, 0.20), (fx, 0.47, 0.30), (fx + 0.25, 0.34, 0.20)], M["stitch_shoe"], f"foot.{sd}", SHELL_S, r=0.0055, off=0.004)
-    for k in range(4):
-        zy = 0.44 - k * 0.028
-        curve(f"Senkel_{sd}_{k}", [(fx - 0.17, -0.30 - k * 0.09, zy - 0.03), (fx, -0.28 - k * 0.09, zy + 0.01), (fx + 0.17, -0.30 - k * 0.09, zy - 0.03)],
-              0.024, M["cord"], f"foot.{sd}")
-        for ss_ in (-1, 1):
-            sblock(f"Oese_{sd}_{k}_{ss_}", (0.045, 0.03, 0.03), (fx + ss_ * 0.19, -0.30 - k * 0.09, zy - 0.04), M["metal"], f"foot.{sd}", e=0.9, res=(10, 8))
-    seam(f"Naht_Kappe_{sd}", [(fx - 0.26, -0.48, 0.20), (fx - 0.12, -0.60, 0.34), (fx + 0.12, -0.60, 0.34), (fx + 0.26, -0.48, 0.20)], M["stitch_shoe"], f"foot.{sd}", SHELL_S, r=0.006, off=0.004)
-    for sx_ in (-1, 1):
-        seam(f"Naht_Seite_{sd}_{sx_}", [(fx + sx_ * 0.30, -0.40, 0.17), (fx + sx_ * 0.31, -0.05, 0.27), (fx + sx_ * 0.30, 0.30, 0.22)], M["stitch_shoe"], f"foot.{sd}", SHELL_S, r=0.006, off=0.004)
-    sblock(f"Schleife_{sd}", (0.22, 0.07, 0.06), (fx, -0.62, 0.40), M["cord"], f"foot.{sd}", e=0.7, res=(14, 10))
-    merge(f"CHR_Main_Shoe_{sd}", origin=f"CHR_Main_Shoe_{sd}_Ober")
-
-# ============================================================ Rucksack (weich gepolstert)
-sblock("Hauptfach", (0.88, 0.44, 1.12), (0, 0.55, 2.0), M["nylon"], "chest", e=0.45, res=(40, 26))
-sblock("Frontfach", (0.70, 0.16, 0.55), (0, 0.80, 1.72), M["nylon"], "chest", e=0.5, res=(28, 18))
-sblock("Klappe", (0.82, 0.17, 0.34), (0, 0.79, 2.28), M["nylon"], "chest", e=0.5, res=(28, 16))
-sblock("Griff", (0.28, 0.06, 0.06), (0, 0.55, 2.60), M["nylon"], "chest", e=0.8, res=(16, 10))
-for s in (-1, 1):
-    sblock(f"Seitentasche_{s}", (0.17, 0.32, 0.55), (s * 0.52, 0.57, 1.68), M["nylon"], "chest", e=0.55, res=(24, 16))
-    sblock(f"Gurt_vorn_{s}", (0.10, 0.035, 0.92), (s * 0.33, -0.326, 2.12), M["nylon"], "chest", e=0.4, res=(12, 24))
-    sblock(f"Gurt_Schulter_{s}", (0.10, 0.68, 0.075), (s * 0.33, 0.0, 2.61), M["nylon"], "chest", e=0.5, res=(12, 24))
-    sblock(f"Gurt_hinten_{s}", (0.10, 0.035, 0.7), (s * 0.33, 0.34, 2.2), M["nylon"], "chest", e=0.4, res=(12, 20))
-sblock("Bag_Boden", (0.88, 0.47, 0.09), (0, 0.55, 1.46), M["nylon"], "chest", e=0.45, res=(28, 12))
-sblock("Bag_Deckel", (0.90, 0.47, 0.11), (0, 0.55, 2.55), M["nylon"], "chest", e=0.45, res=(28, 12))
-for s in (-1, 1):
-    sblock(f"Gurt_Polster_{s}", (0.14, 0.05, 0.64), (s * 0.33, -0.338, 2.30), M["nylon"], "chest", e=0.45, res=(12, 20))
-SHELL_B = blend_merge("CHR_Main_Backpack_Stoff", 0.02, smooth=(0.5, 5))
-seam("Bag_Naht_Klappe", [(-0.38, 1.0, 2.14), (0, 1.0, 2.11), (0.38, 1.0, 2.14), (0.40, 1.0, 2.28), (0.38, 1.0, 2.43), (0, 1.0, 2.45), (-0.38, 1.0, 2.43), (-0.40, 1.0, 2.28)],
-     M["stitch_bag"], "chest", SHELL_B, r=0.005, off=0.004, closed=True)
-seam("Bag_Naht_Frontfach", [(-0.31, 1.0, 1.52), (0, 1.0, 1.48), (0.31, 1.0, 1.52), (0.33, 1.0, 1.74), (0.31, 1.0, 1.96), (0, 1.0, 1.99), (-0.31, 1.0, 1.96), (-0.33, 1.0, 1.74)],
-     M["stitch_bag"], "chest", SHELL_B, r=0.005, off=0.004, closed=True)
-for zz_ in (1.60, 1.68, 1.76):                                          # Befestigungsschlaufen (Gurtband) auf dem Frontfach
-    seam(f"Bag_Schlaufe_{zz_}", [(-0.25, 1.0, zz_), (0, 1.0, zz_ + 0.004), (0.25, 1.0, zz_)], M["nylon"], "chest", SHELL_B, r=0.014, off=0.008)
-seam("Bag_Reissverschluss", [(-0.28, 1.0, 1.90), (0, 1.0, 1.91), (0.28, 1.0, 1.90)], M["metal"], "chest", SHELL_B, r=0.007, off=0.003)
-seam("Bag_Reissverschluss_Haupt", [(-0.40, 0.72, 2.52), (-0.2, 0.9, 2.50), (0.2, 0.9, 2.50), (0.40, 0.72, 2.52)], M["metal"], "chest", SHELL_B, r=0.007, off=0.003)
-for s_ in (-1, 1):
-    seam(f"Bag_Naht_Seitentasche_{s_}", [(s_ * 0.66, 0.44, 1.50), (s_ * 0.66, 0.57, 1.44), (s_ * 0.66, 0.70, 1.50), (s_ * 0.66, 0.72, 1.68), (s_ * 0.66, 0.70, 1.88), (s_ * 0.66, 0.57, 1.93), (s_ * 0.66, 0.44, 1.88), (s_ * 0.66, 0.42, 1.68)],
-         M["stitch_bag"], "chest", SHELL_B, r=0.005, off=0.004, closed=True)
-    for dx in (-0.032, 0.032):
-        seam(f"Bag_Naht_Gurtschulter_{s_}_{dx}", [(s_ * 0.33 + dx, -0.28, 2.66), (s_ * 0.33 + dx, 0.0, 2.67), (s_ * 0.33 + dx, 0.28, 2.66)], M["stitch_bag"], "chest", SHELL_B, r=0.004, off=0.003)
-        seam(f"Bag_Naht_Gurtvorn_{s_}_{dx}", [(s_ * 0.33 + dx, -0.38, 2.50), (s_ * 0.33 + dx, -0.38, 2.12), (s_ * 0.33 + dx, -0.38, 1.76)], M["stitch_bag"], "chest", SHELL_B, r=0.004, off=0.003)
-for s in (-1, 1):
-    sblock(f"Schnalle_{s}", (0.11, 0.05, 0.14), (s * 0.2, 0.885, 2.14), M["metal"], "chest", e=0.5, res=(16, 12))
-    sblock(f"Gurt_Schnalle_{s}", (0.12, 0.05, 0.09), (s * 0.33, -0.348, 1.72), M["metal"], "chest", e=0.5, res=(16, 12))
-sblock("Bag_Zuglasche_Front", (0.03, 0.025, 0.08), (0.27, 0.905, 1.86), M["metal"], "chest", e=0.6, res=(10, 8))
-sblock("Bag_Zuglasche_Haupt", (0.03, 0.025, 0.07), (0.17, 0.915, 2.46), M["metal"], "chest", e=0.6, res=(10, 8))
-for s_ in (-1, 1):
-    sblock(f"Bag_Klappenband_{s_}", (0.085, 0.028, 0.34), (s_ * 0.2, 0.893, 2.00), M["nylon"], "chest", e=0.4, res=(12, 16))
-    sblock(f"Bag_Klappenband_Ende_{s_}", (0.085, 0.03, 0.05), (s_ * 0.2, 0.895, 1.83), M["metal"], "chest", e=0.5, res=(12, 8))
-    sblock(f"Bag_Kompressionsband_{s_}", (0.03, 0.40, 0.055), (s_ * 0.614, 0.57, 1.82), M["nylon"], "chest", e=0.4, res=(10, 20))
-    sblock(f"Bag_Kompressionsschnalle_{s_}", (0.04, 0.075, 0.07), (s_ * 0.628, 0.46, 1.82), M["metal"], "chest", e=0.5, res=(10, 10))
-    sblock(f"Gurt_Versteller_{s_}", (0.12, 0.045, 0.06), (s_ * 0.33, -0.352, 2.30), M["metal"], "chest", e=0.5, res=(12, 10))
-merge("CHR_Main_Backpack", origin="CHR_Main_Backpack_Stoff")
-
+# ============================================================ Schuhe / Rucksack (ausgelagert in Funktionen)
+build_shoes(M, **PARAMS.get("shoes", {}))
+build_backpack(M)
