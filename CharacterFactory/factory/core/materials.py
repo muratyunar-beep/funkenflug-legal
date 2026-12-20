@@ -181,7 +181,7 @@ def create_materials():
     M["hoodie"].node_tree.nodes["Principled BSDF"].inputs["Sheen Roughness"].default_value = 0.45
 
     m, nt, hb = new_mat("MAT_Hair")
-    hb.inputs["Roughness"].default_value = 0.7
+    hb.inputs["Roughness"].default_value = 0.55
     hb.inputs["Specular IOR Level"].default_value = 0.18
     hb.inputs["Coat Weight"].default_value = 0.0
     tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -209,7 +209,7 @@ def create_materials():
     nt.links.new(cr.outputs["Color"], _mx.inputs["A"])
     nt.links.new(_cm.outputs["Color"], _mx.inputs["B"])
     nt.links.new(_mx.outputs["Result"], hb.inputs["Base Color"])
-    hb.inputs["Specular IOR Level"].default_value = 0.12
+    hb.inputs["Specular IOR Level"].default_value = 0.18
     hb.inputs["Sheen Weight"].default_value = 0.25
     M["hair"] = m
 

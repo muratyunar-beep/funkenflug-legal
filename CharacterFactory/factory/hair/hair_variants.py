@@ -7,7 +7,7 @@ Straehnen weich mit der Grundkappe verschmelzen.  Wird per exec im Namensraum vo
 hrng = random.Random(7)
 HC = Vector((0, 0.10, HZ + 0.30))
 HAX = (0.68, 0.60, 0.72)
-TOP_Z = 4.95
+TOP_Z = 4.70
 
 
 def frame(th, ph, psi):
@@ -44,7 +44,7 @@ def spine(th, ph, psi, L, lift, flick, curl, n=14):
             pos = HC + Vector((HAX[0] * d.x, HAX[1] * d.y, HAX[2] * d.z)) * k_rad
             pos.z = max(pos.z, HZ - 0.05)
             if pos.y < -0.22 and abs(pos.x) < 0.40:                              # nie vor/unter die Brauen: Augen bleiben frei
-                pos.z = max(pos.z, HZ + 0.47)
+                pos.z = max(pos.z, HZ + 0.42)
                 pos.y = max(pos.y, FY - 0.06)
             pts.append(pos)
             bb = d.cross(tt)
@@ -186,18 +186,59 @@ _sr = random.Random(2024)
 def _add(n, th, ph, L, lift, flick, W, psi=(-40, 40), pointed=True, curl=0.25):
     for _ in range(n):
         LOCKS.append((_sr.uniform(*th), _sr.uniform(*ph), _sr.uniform(*psi), _sr.uniform(*L), lift * _sr.uniform(0.8, 1.2), flick * _sr.uniform(0.8, 1.2), _sr.uniform(-curl, curl), _sr.uniform(*W), pointed))
-# ---- Naruto-Stil: wenige, grosse, flache, gerade Spikes (Klingenform) radial nach aussen/oben, zwei lange Stirnstraehnen an den Wangen
-BLADE = True
-def _ring(n, th, ph0, L, lift, flick, W, psi=0, jit=12):
-    for i in range(n):
-        ph = ph0 + 360.0 * i / n + _sr.uniform(-jit, jit)
-        LOCKS.append((th + _sr.uniform(-0.05, 0.05), ph, psi + _sr.uniform(-15, 15), L * _sr.uniform(0.85, 1.15), lift, flick * _sr.uniform(0.9, 1.12), 0.0, W * _sr.uniform(0.9, 1.15), True))
-_ring(8, 0.10, 10, 0.10, 0.20, 0.95, 0.30)          # Scheitel: hohe, breite Spikes
-_ring(12, 0.55, 20, 0.14, 0.20, 0.85, 0.28)         # Krone aussen
-_ring(13, 0.95, 5, 0.16, 0.16, 0.65, 0.25)          # mittlerer Ring (Stirn bleibt frei)
-_ring(10, 1.22, 25, 0.20, 0.12, 0.45, 0.22, psi=10)  # unterer Ring: Nacken / Seiten
-for ph_, th_ in ((-142, 1.12), (-38, 1.12)):         # lange Straehnen seitlich der Wangen (Naruto-Pony)
-    LOCKS.append((th_, ph_, 0.0, 0.95, 0.05, 0.10, 0.0, 0.17, True))
+# ---- Referenz-Frisur: von Hand gesetzte, geschwungene Buescheln (4 Kontrollpunkte je Bueschel, relativ zur Kopfmitte HZ; x>0 = rechts im Bild)
+BLADE = False
+REFHAIR = True
+LOCKS = []                                   # prozedurale Strähnen nur noch fuer Hinterkopf (unten)
+_sr = random.Random(31)
+for i in range(9):
+    LOCKS.append((_sr.uniform(1.0, 1.3), 25 + i * 14 + _sr.uniform(-5, 5), _sr.uniform(-10, 10), _sr.uniform(0.4, 0.55), 0.10, 0.30, 0.0, _sr.uniform(0.13, 0.17), True))
+
+
+for i in range(22):                                   # Deckschicht: dicke, kurze Buescheln, damit die Kappe nicht sichtbar ist (Volumen wie in der Referenz)
+    LOCKS.append((_sr.uniform(0.25, 1.05), -95 + i * (360.0 / 22) + _sr.uniform(-8, 8), _sr.uniform(-35, 35), _sr.uniform(0.34, 0.55), 0.14, _sr.uniform(0.2, 0.4), _sr.uniform(-0.3, 0.3), _sr.uniform(0.13, 0.19), True))
+
+
+def _mx(pts):
+    return [(-x, y, z) for x, y, z in pts]
+
+
+# (Punkte, halbe Breite, Dicke-Faktor)
+HAND = [
+    # Stirnpony: dicke Buescheln schwingen ueber die Stirn, Spitzen knapp ueber den Brauen
+    ([(0.10, -0.10, 0.90), (0.13, -0.40, 0.80), (0.11, -0.57, 0.60), (0.05, -0.60, 0.42)], 0.17, 0.65),
+    ([(-0.10, -0.06, 0.90), (-0.26, -0.33, 0.80), (-0.41, -0.49, 0.62), (-0.48, -0.53, 0.43)], 0.15, 0.65),
+    ([(0.22, -0.06, 0.88), (0.35, -0.32, 0.77), (0.45, -0.47, 0.60), (0.48, -0.52, 0.44)], 0.14, 0.65),
+    ([(-0.30, 0.00, 0.84), (-0.50, -0.14, 0.70), (-0.59, -0.20, 0.50), (-0.58, -0.22, 0.30)], 0.11, 0.65),
+    ([(0.32, 0.00, 0.82), (0.52, -0.14, 0.68), (0.60, -0.20, 0.48), (0.59, -0.22, 0.28)], 0.11, 0.65),
+    # Krone: drei grosse, nach oben stehende, leicht gebogene Spitzen
+    ([(0.05, 0.00, 0.92), (0.09, 0.00, 1.10), (0.06, 0.02, 1.28), (-0.01, 0.04, 1.30)], 0.16, 0.70),
+    ([(-0.20, 0.05, 0.90), (-0.29, 0.05, 1.04), (-0.39, 0.06, 1.16), (-0.50, 0.06, 1.23)], 0.14, 0.70),
+    ([(0.28, 0.05, 0.88), (0.38, 0.05, 1.00), (0.49, 0.05, 1.08), (0.60, 0.05, 1.11)], 0.14, 0.70),
+    ([(-0.05, 0.22, 0.92), (-0.04, 0.26, 1.08), (-0.10, 0.28, 1.20), (-0.20, 0.30, 1.28)], 0.14, 0.70),
+    ([(0.15, 0.20, 0.92), (0.22, 0.24, 1.06), (0.30, 0.26, 1.16), (0.40, 0.27, 1.20)], 0.13, 0.70),
+    # Seiten: nach aussen geflippte Spitzen ueber den Ohren
+    ([(-0.50, 0.02, 0.62), (-0.66, 0.02, 0.62), (-0.80, 0.02, 0.72), (-0.93, 0.02, 0.86)], 0.10, 0.65),
+    ([(0.50, 0.02, 0.62), (0.66, 0.02, 0.62), (0.80, 0.02, 0.72), (0.93, 0.02, 0.86)], 0.10, 0.65),
+    ([(-0.45, 0.10, 0.84), (-0.62, 0.10, 0.94), (-0.76, 0.10, 1.06), (-0.88, 0.10, 1.20)], 0.11, 0.65),
+    ([(0.45, 0.10, 0.84), (0.62, 0.10, 0.94), (0.76, 0.10, 1.06), (0.88, 0.10, 1.20)], 0.11, 0.65),
+    # Koteletten-Spitzen
+    ([(-0.54, 0.08, 0.42), (-0.62, 0.08, 0.28), (-0.62, 0.08, 0.12), (-0.58, 0.08, -0.02)], 0.085, 0.65),
+    ([(0.54, 0.08, 0.42), (0.62, 0.08, 0.28), (0.62, 0.08, 0.12), (0.58, 0.08, -0.02)], 0.085, 0.65),
+]
+
+
+def _crom(P, n=12):
+    P = [Vector(p) for p in P]
+    ext = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    out = []
+    for k in range(n):
+        t = k / (n - 1) * (len(P) - 1)
+        i = min(int(t), len(P) - 2)
+        u = t - i
+        p0, p1, p2, p3 = ext[i], ext[i + 1], ext[i + 2], ext[i + 3]
+        out.append(0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3))
+    return out
 
 
 def build():
@@ -207,6 +248,9 @@ def build():
     for s in (-1, 1):
         sblock(f"Haar_Basis_Seite_{s}", (0.34, 0.66, 0.50), (s * 0.50, 0.06, HZ + 0.30), M["hair"], "head", e=0.8, res=(24, 16))
         jr = random.Random(5)
+    for j, (cp, Wc, Tc) in enumerate(HAND):
+        pts = [Vector((p.x, p.y, HZ + p.z)) for p in _crom(cp)]
+        loft_lock(f"Buescheln_{j}", pts, Wc * 1.45, Wc * 1.45 * Tc * 0.8, True)
     for i, (th, ph, psi, L, lift, flick, curl, W, pointed) in enumerate(LOCKS):
         L, W, psi = L * jr.uniform(0.9, 1.12), W * jr.uniform(0.85, 1.2), psi + jr.uniform(-12, 12)
         crown = th < 0.9 and not SPIKY
@@ -219,7 +263,7 @@ def build():
             W = W * 1.25                             # Seiten/Hinterkopf: nicht ueber die Ohren/den Nacken haengen
             L = L * 0.72
         pts = spine(th, math.radians(ph), math.radians(psi), L * (1.0 if SPIKY else 0.9), lift, flick, curl * 0.45)
-        loft_lock(f"Straehne_{i}", pts, W * 1.0, W * (0.50 if BLADE else 0.85) * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
+        loft_lock(f"Straehne_{i}", pts, W * 1.3, W * 1.3 * (0.50 if BLADE else 0.60) * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
     fl = random.Random(21)                                           # einzelne abstehende Haare (Flyaways)
     for i in range(0):
         th_, ph_ = fl.uniform(0.15, 0.95), fl.uniform(-70, 250)
