@@ -73,8 +73,6 @@ for s_ in (-1, 1):
     sblock(f"Nase_Fluegel_{s_}", (0.10, 0.13, 0.10), (s_ * 0.088, FY - 0.055, HZ - 0.090), M["skin"], "head", e=0.95, res=(16, 12))
 curve("Lippe_oben", [(-0.245, FY - 0.012, MZ_C + 0.008), (0, FY - 0.020, MZ_C + 0.012), (0.245, FY - 0.012, MZ_C + 0.008)], 0.034, M["skin"], "head")
 curve("Lippe_unten", [(-0.250, FY - 0.010, MZ_C - 0.004), (-0.12, FY - 0.016, MZ_C - 0.150), (0.12, FY - 0.016, MZ_C - 0.150), (0.250, FY - 0.010, MZ_C - 0.004)], 0.037, M["skin"], "head")
-for s_ in (-1, 1):
-    sblock(f"Wange_{s_}", (0.24, 0.11, 0.20), (s_ * 0.30, FY + 0.02, HZ - 0.13), M["skin"], "head", e=0.8, res=(20, 14))
 sblock("Hals", (0.42, 0.40, 0.40), (0, 0.01, 2.66), M["skin"], "neck", e=0.7, res=(32, 20))
 SHELL_HEAD = blend_merge("CHR_Main_Head_Haut", 0.013, smooth=(0.5, 6))
 bpy.data.objects.remove(CUTTER)
@@ -91,9 +89,6 @@ while n_fr < 40:
         x, z = rng.uniform(-0.03, 0.03), rng.uniform(-0.05, -0.01)
     ell(f"Sommersprosse_{n_fr}", A(0.0024, 0.0014, 0.0023), P(x, -0.2503, z), M["freckle"], "head", seg=8, rings=6)
     n_fr += 1
-for s_ in (-1, 1):                                                     # plastische Gesichtsfalten (auf die Hautflaeche projiziert)
-    seam(f"Nasolabialfalte_{s_}", [(s_ * 0.13, FY - 0.07, HZ - 0.07), (s_ * 0.20, FY - 0.045, HZ - 0.15), (s_ * 0.285, FY - 0.02, HZ - 0.235)], M["skin"], "head", SHELL_HEAD, r=0.0065, off=0.0035)
-    seam(f"Augenfalte_unten_{s_}", [(s_ * 0.233 - 0.13, FY - 0.05, HZ - 0.06), (s_ * 0.233, FY - 0.06, HZ - 0.115), (s_ * 0.233 + 0.13, FY - 0.05, HZ - 0.06)], M["skin"], "head", SHELL_HEAD, r=0.0045, off=0.0025)
 HEAD = merge("CHR_Main_Head", origin="CHR_Main_Head_Haut")
 
 # ============================================================ Augen, Lider, Brauen
@@ -108,7 +103,7 @@ bpy.context.scene.collection.objects.link(btaper)
 for s, sd in ((-1, "L"), (1, "R")):
     ex, ey, ez = P(s * 0.133, -0.232, 0.01)
     k = EK
-    ell(f"Augapfel_{sd}", A(0.104 * k, 0.045, 0.088 * k), (ex, ey - 0.015, ez), M["sclera"], f"eye.{sd}")
+    ell(f"Augapfel_{sd}", A(0.082 * k, 0.045, 0.088 * k), (ex - s * 0.012, ey - 0.015, ez), M["sclera"], f"eye.{sd}")
     ell(f"Iris_{sd}", A(0.062 * k, 0.014, 0.070 * k), (ex + s * 0.003, P(0, -0.272, 0)[1] - 0.015, ez - 0.006), M["iris"], f"eye.{sd}")
     ell(f"Iris_Ring_{sd}", A(0.067 * k, 0.012, 0.075 * k), (ex + s * 0.003, P(0, -0.272, 0)[1] - 0.015 + 0.003, ez - 0.006), M["lash"], f"eye.{sd}")
     ell(f"Pupille_{sd}", A(0.028 * k, 0.010, 0.032 * k), (ex + s * 0.003, P(0, -0.2815, 0)[1] - 0.015, ez - 0.006), M["pupil"], f"eye.{sd}")
