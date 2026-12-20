@@ -115,10 +115,12 @@ def loft_lock(name, pts, W, T, pointed=False):
 # phi: -90 = vorn, 90 = hinten, 0 = rechts (+x), 180 = links.  psi 0 = nach unten am Schaedel, +-90 = seitlich entlang.
 LOCKS = [
     # Krone: lange, unterschiedlich breite Straehnen, Spitzen nach oben/zur Seite
-    (0.18, 205, 20, 1.45, 0.10, 0.45, 0.5, 0.105, False),
-    (0.38, -15, -60, 1.10, 0.09, 0.45, -0.6, 0.085, True),
+    (0.18, 205, 20, 1.45, 0.10, 0.45, 0.10, 0.100, False),
+    (0.38, -15, -60, 1.00, 0.09, 0.40, -0.15, 0.066, False),      # zentrale Strähne: ~20 % schlanker, Haken entfernt
+    (0.33, -52, -22, 0.80, 0.08, 0.34, 0.20, 0.048, True),         # in 3 unterschiedliche Strähnen aufgeteilt
+    (0.44, 12, -85, 0.70, 0.08, 0.30, 0.15, 0.040, False),
     (0.45, 100, 15, 1.60, 0.09, 0.28, 0.4, 0.14, False),
-    (0.52, -155, 65, 1.25, 0.10, 0.45, 0.5, 0.10, True),
+    (0.52, -155, 65, 1.25, 0.10, 0.40, 0.05, 0.09, False),
     (0.70, 35, 5, 1.45, 0.08, 0.50, -0.4, 0.13, False),
     (0.80, 175, 10, 1.30, 0.08, 0.42, 0.5, 0.11, True),
     # Hinterkopf / Nacken: ruhiger, tiefer fallend, unterschiedlich lang
@@ -144,6 +146,15 @@ LOCKS = [
     (1.05, 80, 6, 1.20, 0.04, 0.16, 0.2, 0.095, False),
     (1.12, 125, -8, 0.80, 0.04, 0.14, -0.3, 0.07, False),
     (1.10, 55, 12, 0.85, 0.04, 0.15, 0.3, 0.08, True),
+    # kleine, unregelmaessige Straehnen: Hinterkopf aufbrechen (bewusst nicht spiegelsymmetrisch)
+    (0.60, 75, 25, 0.70, 0.07, 0.22, 0.3, 0.038, False),
+    (0.66, 118, -30, 0.55, 0.07, 0.30, -0.2, 0.034, True),
+    (0.92, 95, 15, 0.62, 0.05, 0.16, 0.4, 0.040, False),
+    (0.78, 150, 20, 0.80, 0.06, 0.20, -0.3, 0.042, False),
+    (0.95, 28, -20, 0.58, 0.05, 0.24, 0.2, 0.036, True),
+    (1.08, 112, 30, 0.50, 0.04, 0.14, -0.2, 0.034, False),
+    (0.72, 240, -15, 0.72, 0.06, 0.18, 0.3, 0.040, False),
+    (1.02, 165, -25, 0.48, 0.04, 0.20, 0.3, 0.032, True),
 ]
 _fr = random.Random(33)
 for _ in range(9):                                   # schmale Fuellstraehnen zwischen den grossen
