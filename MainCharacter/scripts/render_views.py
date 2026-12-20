@@ -79,11 +79,11 @@ area("LGT_Rim_L", (-6.5, 7.5, 5.5), 2600, 3, tgt, (0.8, 0.85, 1.0))
 area("LGT_Top", (0, 0, 10), 1000, 7, tgt)
 
 CAMS = {  # name: (azimut, hoehe_ziel, ortho_scale)
-    "CAM_FRONT": (0, 2.0, 4.6),
-    "CAM_SIDE": (90, 2.0, 4.6),
-    "CAM_BACK": (180, 2.0, 4.6),
-    "CAM_3Q": (38, 2.0, 4.6),
-    "CAM_FACE": (18, 3.2, 1.9),
+    "CAM_FRONT": (0, 2.1, 5.0),
+    "CAM_SIDE": (90, 2.1, 5.0),
+    "CAM_BACK": (180, 2.1, 5.0),
+    "CAM_3Q": (38, 2.1, 5.0),
+    "CAM_FACE": (18, 3.35, 2.1),
 }
 cams = {}
 for n, (az, tz, osc) in CAMS.items():

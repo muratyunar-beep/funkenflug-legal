@@ -451,7 +451,7 @@ merge("CHR_Main_Mouth", origin="Mundhoehle")
 # ============================================================ Haare: zusammenhaengende Bueschel -> verschmolzene Masse
 hrng = random.Random(21)
 HC = Vector((0, 0.04, HZ + 0.30))
-HAX = (0.60, 0.55, 0.40)
+HAX = (0.62, 0.56, 0.52)
 
 
 def flat_low(co):
@@ -483,7 +483,7 @@ prof = bpy.data.objects.new("profil", prof_cu)
 bpy.context.scene.collection.objects.link(prof)
 SI = [0]
 UP = Vector((0, 0, 1))
-TOP_MAX = 4.06
+TOP_MAX = 4.32
 
 
 def ribbon(root, d, L, w, bend, front_ok=False):
@@ -492,9 +492,10 @@ def ribbon(root, d, L, w, bend, front_ok=False):
     tilt0 = hrng.uniform(-1.3, 1.3)
     # Silhouette begrenzen: Breite, Tiefe, Hoehe (Kopf inkl. Haare ~1.25 hoch, ~1.35 breit)
     f = 1.0
+    ztop = hrng.uniform(3.85, TOP_MAX)
     for _ in range(20):
         tip = root + (d * L + bend) * f
-        ok = (abs(tip.x) <= 0.86 and tip.z <= TOP_MAX and tip.z >= HZ - 0.30 and tip.y <= 0.80
+        ok = (abs(tip.x) <= 0.98 and tip.z <= ztop and tip.z >= HZ - 0.30 and tip.y <= 0.80
               and tip.y >= (FY - 0.28 if front_ok else FY + 0.02))
         if ok:
             break
@@ -542,14 +543,15 @@ def sidebend(d, amt):
 
 
 # Oberseite: grosse ueberlappende Straehnen mit Schwung, unterschiedlich lang
-for _ in range(20):
-    t = hrng.uniform(0.05, 0.95)
+for _ in range(30):
+    t = hrng.uniform(0.05, 1.0)
     n, root = surf(t, hrng.uniform(0, 2 * math.pi))
     if n.y < -0.35:
         continue
     d = flow_dir(n, root)
-    L = hrng.uniform(0.34, 0.74)
-    ribbon(root, d, L, hrng.uniform(0.13, 0.19), sidebend(d, hrng.choice((-1, 1)) * L * hrng.uniform(0.2, 0.35)))
+    d.z = min(d.z * 1.5, 0.9 * d.length)
+    L = hrng.uniform(0.45, 0.98)
+    ribbon(root, d, L, hrng.uniform(0.15, 0.23), sidebend(d, hrng.choice((-1, 1)) * L * hrng.uniform(0.28, 0.5)))
 # Ring (Seiten/hinten): kuerzere, nach unten/aussen fallende Straehnen
 for _ in range(12):
     t = hrng.uniform(0.95, 1.5)
@@ -564,8 +566,8 @@ for i in range(8):
     x = -0.46 + i * (0.92 / 7)
     root = Vector((x, FY + 0.01, HZ + 0.37 + hrng.uniform(-0.02, 0.03)))
     d = Vector((x * 1.4 + hrng.uniform(-.15, .15), -0.6, 0.55 + hrng.uniform(0, .3)))
-    L = hrng.uniform(0.26, 0.42)
-    ribbon(root, d, L, hrng.uniform(0.11, 0.16), sidebend(d, (1 if x > 0 else -1) * L * 0.3), front_ok=True)
+    L = hrng.uniform(0.32, 0.55)
+    ribbon(root, d, L, hrng.uniform(0.12, 0.17), sidebend(d, (1 if x > 0 else -1) * L * 0.3), front_ok=True)
 # Hinterkopf
 for _ in range(7):
     root = Vector((hrng.uniform(-0.45, 0.45), hrng.uniform(0.36, 0.6), HZ + hrng.uniform(-0.2, 0.35)))
@@ -586,8 +588,8 @@ for _ in range(8):
     if n.y < -0.3:
         continue
     d = flow_dir(n, root)
-    L = hrng.uniform(0.42, 0.62)
-    ribbon(root, d, L, 0.06, sidebend(d, hrng.choice((-1, 1)) * L * 0.4))
+    L = hrng.uniform(0.3, 0.46)
+    ribbon(root, d, L, 0.1, sidebend(d, hrng.choice((-1, 1)) * L * 0.4))
 HAIR = merge("CHR_Main_Hair", origin="Haar_Basis_Oben")
 bpy.data.objects.remove(taper)
 bpy.data.objects.remove(prof)
