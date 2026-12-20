@@ -68,7 +68,7 @@ bm_.solver = "EXACT"
 for s in (-1, 1):
     sblock(f"Ohr_{s}", (0.10, 0.15, 0.22), (s * (HW / 2 - 0.005), 0.04, HZ - 0.04), M["skin"], "head", e=0.8, res=(24, 16))
 sblock("Nase_Ruecken", (0.12, 0.25, 0.28), (0, FY - 0.03, HZ - 0.02), M["skin"], "head", e=0.8, res=(24, 16))
-sblock("Nase_Spitze", (0.19, 0.22, 0.16), (0, FY - 0.10, HZ - 0.080), M["skin"], "head", e=0.95, res=(24, 16))
+sblock("Nase_Spitze", (0.21, 0.25, 0.18), (0, FY - 0.125, HZ - 0.085), M["skin"], "head", e=0.95, res=(24, 16))
 for s_ in (-1, 1):
     sblock(f"Nase_Fluegel_{s_}", (0.10, 0.13, 0.10), (s_ * 0.088, FY - 0.055, HZ - 0.090), M["skin"], "head", e=0.95, res=(16, 12))
 curve("Lippe_oben", [(-0.245, FY - 0.012, MZ_C + 0.008), (0, FY - 0.020, MZ_C + 0.012), (0.245, FY - 0.012, MZ_C + 0.008)], 0.034, M["skin"], "head")

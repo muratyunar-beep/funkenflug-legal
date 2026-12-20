@@ -189,15 +189,15 @@ def build():
         L, W, psi = L * jr.uniform(0.9, 1.12), W * jr.uniform(0.85, 1.2), psi + jr.uniform(-12, 12)
         crown = th < 0.9
         lift = lift * 2.2 + (0.05 if crown else 0.03)
-        flick = flick * 0.6
+        flick = flick * 0.42
         front = -170 < ph < -10 or ph > 350
         if crown:                                   # Krone: kuerzer, steiler, Spitzen heben ab -> Volumen statt Haengen
             L, lift, flick, W = L * 0.85, lift * 1.3, flick * 0.75, W * 1.7
         elif not front:
             W = W * 1.25                             # Seiten/Hinterkopf: nicht ueber die Ohren/den Nacken haengen
             L = L * 0.72
-        pts = spine(th, math.radians(ph), math.radians(psi), L, lift, flick, curl)
-        loft_lock(f"Straehne_{i}", pts, W * 1.2, W * 0.55 * jr.uniform(0.85, 1.15), pointed)      # flacher/breiter: weniger Schlauch
+        pts = spine(th, math.radians(ph), math.radians(psi), L * 0.9, lift, flick, curl * 0.45)
+        loft_lock(f"Straehne_{i}", pts, W * 1.05, W * 0.80 * jr.uniform(0.9, 1.1), pointed)      # flacher/breiter: weniger Schlauch
     return merge("CHR_Main_Hair", origin="Haar_Basis_Oben")
 
 
